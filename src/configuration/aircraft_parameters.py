@@ -197,23 +197,12 @@ class AircraftParameters:
 
     @property
     def max_thrust_per_rotor(self) -> float:
-        """Maximum thrust per rotor at static conditions (0 m/s inflow) from wind tunnel data."""
-        if self.wind_tunnel_thrust and len(self.wind_tunnel_thrust) > 0:
-            return self.wind_tunnel_thrust[0][1]  # Static (zero inflow) thrust
-        raise ValueError("Wind tunnel thrust data is required (k_thrust formula no longer used)")
-
-    @property
-    def static_thrust_coefficient(self) -> float:
-        """
-        DEPRECATED: Static thrust coefficient is no longer used.
-        Thrust is now determined directly from wind tunnel data.
+        """Maximum thrust per rotor at static conditions.
         
-        This property is kept only for backward compatibility.
+        Uses k_thrust formula for optimizer compatibility.
+        Wind tunnel data is used only in replay post-processing via ThrustScheduler.
         """
-        raise NotImplementedError(
-            "static_thrust_coefficient is deprecated. "
-            "Use wind_tunnel_thrust directly: wind_tunnel_thrust[0][1] for static thrust."
-        )
+        return self.k_thrust * self.max_omega**2
 
 
 def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> AircraftParameters:

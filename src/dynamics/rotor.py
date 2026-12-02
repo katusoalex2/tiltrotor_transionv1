@@ -70,15 +70,17 @@ class RotorModel:
         self.wind_tunnel_thrust = wind_tunnel_thrust or []
 
     def compute_thrust(self, omega: float, height_above_ground: float = 100.0, *, axial_inflow_mps: float = 0.0) -> float:
-        """Compute thrust using either wind tunnel data or k_thrust formula."""
+        """
+        Compute thrust using k_thrust formula.
+        
+        Note: Wind tunnel data is used only in replay post-processing via ThrustScheduler.
+        The optimizer needs RPM-dependent thrust to converge on trim solutions.
+        """
         omega = np.clip(omega, 0.0, self.max_omega) if self.max_omega else omega
         
-        # If wind_tunnel_thrust is available, use it with inflow interpolation
-        if self.wind_tunnel_thrust and len(self.wind_tunnel_thrust) > 0:
-            # Use thrust_at_inflow to interpolate wind tunnel data
-            thrust_oge = thrust_at_inflow(self.wind_tunnel_thrust, axial_inflow_mps)
-        elif self.k_thrust:
-            # Fall back to k_thrust formula
+        # Use k_thrust formula for thrust calculation
+        # This allows the trim solver to converge by varying RPM
+        if self.k_thrust:
             thrust_oge = self.k_thrust * (omega ** 2)
         else:
             return 0.0
