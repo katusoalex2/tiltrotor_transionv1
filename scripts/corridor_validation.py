@@ -35,7 +35,7 @@ def check_physics(aircraft, dynamics):
     """Check rotor axes, moment arms, and symmetric V-tail loads independently."""
     max_rotor_error = 0.0
     thrust = 8.0
-    omega = np.sqrt(thrust / aircraft.k_thrust)
+    omega = np.sqrt(thrust / aircraft.static_thrust_coefficient)
     locations = sorted(aircraft.motor_positions, key=lambda r: (-r[0], r[1]))
     pivot_x, pivot_z = aircraft.tilt_pivot_xz_m
     for angle in (90.0, 45.0, 0.0):

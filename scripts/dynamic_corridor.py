@@ -3,16 +3,23 @@
 import argparse
 import csv
 import json
+import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
+
+# Add project root to path to enable imports
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
 from scripts.transition_study import (
     DURATION,
     LOW_SPEED_FULL_LOAD,
     OUTPUT,
     TARGET_SPEED,
+    aircraft_signature,
     check_static_path,
     dynamic_summary,
     path_rows,
@@ -35,17 +42,34 @@ TILT_CELL = 5
 CORRIDOR_OUTPUT = OUTPUT / "dynamic_corridor"
 
 
-def load_study():
+def load_study_summary():
     with (OUTPUT / "summary.json").open(encoding="utf-8") as stream:
-        if json.load(stream).get("tilt_convention") != TILT_CONVENTION:
-            raise ValueError("Regenerate the transition study for the current rotor-angle convention")
-    with (OUTPUT / "optimized_trajectory.csv").open(newline="", encoding="utf-8") as stream:
-        plan = list(csv.DictReader(stream))
+        summary = json.load(stream)
+    aircraft = load_aircraft_parameters()
+    if summary.get("tilt_convention") != TILT_CONVENTION:
+        raise ValueError("Regenerate the transition study for the current rotor-angle convention")
+    if (aircraft.wind_tunnel_thrust or "aircraft_signature" in summary) and (
+        summary.get("aircraft_signature") != aircraft_signature(aircraft)
+    ):
+        raise ValueError("Regenerate the transition study for the current aircraft configuration")
+    return summary
+
+
+def load_static_grid():
     with (OUTPUT / "static_corridor.csv").open(newline="", encoding="utf-8") as stream:
-        static = {
+        return {
             (int(row["airspeed_mps"]), int(row["front_tilt_deg"])): row["static_trim_found"] == "True"
             for row in csv.DictReader(stream)
         }
+
+
+def load_study():
+    summary = load_study_summary()
+    if summary.get("status") == "hover_thrust_insufficient":
+        raise ValueError("The current aircraft cannot trim in hover under the study motor limits")
+    static = load_static_grid()
+    with (OUTPUT / "optimized_trajectory.csv").open(newline="", encoding="utf-8") as stream:
+        plan = list(csv.DictReader(stream))
     names = (
         "forward_speed_mps", "climb_rate_mps", "altitude_change_m", "pitch_deg", "pitch_rate_deg_s",
         "front_tilt_deg", "front_rpm_per_motor", "rear_rpm_per_motor", "vtail_deg",
@@ -106,10 +130,34 @@ def explore_route(task):
 
     rt, motion, control, loads, discrepancy = replay_trajectory(
         aircraft, dynamics, limits, time, motion, control, step_s=REPLAY_DT, stop_on_limit=True,
+        scheduler=ThrustScheduler(aircraft, aircraft.wind_tunnel_thrust),
     )
     rows = path_rows(aircraft, limits, rt, motion, control, loads)
     if rt[-1] < DURATION - 1e-6:
-        reason = f"replay stopped at {rt[-1]:.2f} s after exceeding a dynamic limit"
+        # Determine which dynamic limit was violated at the last recorded time step
+        last_row = rows[-1] if rows else {}
+        violated_limits = []
+        
+        # Check which limits are exceeded
+        pitch_rate = abs(motion[4, -1]) if motion.shape[1] > 0 else abs(last_row.get("pitch_rate_deg_s", 0))
+        pitch_rate_deg = np.rad2deg(pitch_rate) if isinstance(pitch_rate, (int, float)) else pitch_rate
+        if pitch_rate_deg > limits.pitch_rate_deg_s:
+            violated_limits.append(f"pitch_rate ({pitch_rate_deg:.2f} > {limits.pitch_rate_deg_s} deg/s)")
+        
+        long_accel = last_row.get("longitudinal_accel_mps2", 0) or (loads[0, -1] if loads.shape[1] > 0 else 0)
+        if abs(long_accel) > limits.longitudinal_accel_mps2:
+            violated_limits.append(f"long_accel ({abs(long_accel):.2f} > {limits.longitudinal_accel_mps2} m/s²)")
+        
+        vert_accel = last_row.get("vertical_accel_mps2", 0) or (loads[1, -1] if loads.shape[1] > 0 else 0)
+        if abs(vert_accel) > limits.vertical_accel_mps2:
+            violated_limits.append(f"vert_accel ({abs(vert_accel):.2f} > {limits.vertical_accel_mps2} m/s²)")
+        
+        alt_loss = motion[2, -1] if motion.shape[1] > 0 else 0
+        if abs(alt_loss) > limits.altitude_loss_m:
+            violated_limits.append(f"altitude_loss ({abs(alt_loss):.2f} > {limits.altitude_loss_m} m)")
+        
+        limit_details = " | ".join(violated_limits) if violated_limits else "unknown limit"
+        reason = f"replay stopped at {rt[-1]:.2f} s: {limit_details}"
         return diagnostics | {"status": "replay_failed", "reason": reason}, [], {}, set()
     metrics = dynamic_summary(aircraft, limits, rows)
     flow_margin = minimum_flow_guard_margin(aircraft, limits, rows)
@@ -173,7 +221,7 @@ def corridor_grid(static, witnesses):
     return rows
 
 
-def plot_corridor(path, cells, samples):
+def plot_corridor(path, cells, samples, *, message=None):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -207,6 +255,9 @@ def plot_corridor(path, cells, samples):
            title="Dynamic corridor from hover to 30 m/s cruise")
     ax.set_xticks(np.arange(0, TARGET_SPEED + 1, 5))
     ax.set_yticks(np.arange(0, 91, 15))
+    if message:
+        ax.text(0.025, 0.04, message, transform=ax.transAxes, fontsize=10,
+                bbox={"facecolor": "white", "edgecolor": "#a6afb9", "pad": 6})
     ax.legend(handles=[Patch(color=color, label=label) for color, label in zip(colors, (
         "No static trim found at center", "Static trim at center, no dynamic witness", "Reached on a verified route",
     ))], loc="upper right", frameon=True)
@@ -220,41 +271,61 @@ def main():
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
-    static, time, guess = load_study()
-    tasks = [(index, exponent, time, guess) for index, exponent in enumerate(SCHEDULES)]
+    study = load_study_summary()
     witnesses = defaultdict(list)
     adjacency = defaultdict(list)
     sample_rows = []
     route_rows = []
     CORRIDOR_OUTPUT.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for report, samples, cells, edges in pool.map(explore_route, tasks):
-            route_id = report["route_id"]
-            route_rows.append(report)
-            sample_rows.extend(samples)
-            for cell, witness in cells.items():
-                witnesses[cell].append(witness)
-            for edge in edges:
-                adjacency[edge].append(route_id)
-            print(f"Route {route_id} {report['status']} {report.get('reason', '')}", flush=True)
+    hover_blocked = study.get("status") == "hover_thrust_insufficient"
+    if hover_blocked:
+        static = load_static_grid()
+        hover = study["hover_thrust_check"]
+        reason = (f"Hover thrust capped at {hover['max_total_thrust_n']:.1f} N "
+                  f"for {hover['weight_n']:.1f} N of weight.")
+        route_rows = [
+            {"route_id": index, "tilt_schedule_exponent": exponent, "status": "hover_blocked", "reason": reason}
+            for index, exponent in enumerate(SCHEDULES)
+        ]
+    else:
+        static, time, guess = load_study()
+        tasks = [(index, exponent, time, guess) for index, exponent in enumerate(SCHEDULES)]
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            for report, samples, cells, edges in pool.map(explore_route, tasks):
+                route_id = report["route_id"]
+                route_rows.append(report)
+                sample_rows.extend(samples)
+                for cell, witness in cells.items():
+                    witnesses[cell].append(witness)
+                for edge in edges:
+                    adjacency[edge].append(route_id)
+                print(f"Route {route_id} {report['status']} {report.get('reason', '')}", flush=True)
+        reason = "" if sample_rows else "No complete transitions passed verification."
 
     grid = corridor_grid(static, witnesses)
     report_fields = dict.fromkeys(key for row in route_rows for key in row)
     write_csv(CORRIDOR_OUTPUT / "route_verification.csv", [report_fields | row for row in route_rows])
     write_csv(CORRIDOR_OUTPUT / "dynamic_corridor.csv", grid)
-    if not sample_rows:
-        raise RuntimeError("No complete transitions passed verification")
-    write_csv(CORRIDOR_OUTPUT / "verified_route_samples.csv", sample_rows)
+    write_csv(CORRIDOR_OUTPUT / "verified_route_samples.csv", sample_rows, fieldnames=(
+        list(sample_rows[0]) if sample_rows else ["route_id", "time_s", "airspeed_mps", "front_tilt_deg"]
+    ))
     write_csv(CORRIDOR_OUTPUT / "observed_cell_transitions.csv", [{
         "from_speed_mps": source[0], "from_tilt_deg": source[1],
         "to_speed_mps": target[0], "to_tilt_deg": target[1],
         "witness_route_ids": " ".join(map(str, routes)),
-    } for (source, target), routes in sorted(adjacency.items())])
-    plot_corridor(CORRIDOR_OUTPUT / "dynamic_corridor.png", grid, sample_rows)
+    } for (source, target), routes in sorted(adjacency.items())], fieldnames=[
+        "from_speed_mps", "from_tilt_deg", "to_speed_mps", "to_tilt_deg", "witness_route_ids",
+    ])
+    plot_corridor(CORRIDOR_OUTPUT / "dynamic_corridor.png", grid, sample_rows, message=reason)
 
     summary = {
         "tilt_convention": TILT_CONVENTION,
-        "routes_attempted": len(route_rows),
+        "status": "hover_thrust_insufficient" if hover_blocked else ("verified" if sample_rows else "no_verified_route"),
+        "reason": reason,
+        "aircraft_signature": study.get("aircraft_signature"),
+        "hover_thrust_check": study.get("hover_thrust_check"),
+        "routes_attempted": 0 if hover_blocked else len(route_rows),
+        "routes_skipped": len(route_rows) if hover_blocked else 0,
         "routes_verified": sum(row["status"] == "verified" for row in route_rows),
         "grid_cells": len(grid),
         "witnessed_cells": len(witnesses),
@@ -274,6 +345,8 @@ def main():
         json.dump(summary, stream, indent=2)
         stream.write("\n")
     print(f"Verified {summary['routes_verified']} routes and {summary['witnessed_cells']} cells.", flush=True)
+    if reason:
+        print(reason, flush=True)
 
 
 if __name__ == "__main__":

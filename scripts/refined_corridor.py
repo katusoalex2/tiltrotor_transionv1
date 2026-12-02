@@ -47,12 +47,13 @@ def trim_slice(task):
     forces = load(ca.vertcat(airspeed, 0, 0, controls[0], 0), ca.vertcat(tilt, controls[1:]))
     trim_scale = [aircraft.gravity, aircraft.gravity, aircraft.mass * aircraft.gravity * aircraft.wing_mean_chord_m]
     residual = forces[:3] / ca.DM(trim_scale)
+    forces_fn = ca.Function("trim_loads", [controls, airspeed], [forces])
     value_fn = ca.Function("trim_residual", [controls, airspeed], [residual])
     jac_fn = ca.Function("trim_jacobian", [controls, airspeed], [ca.jacobian(residual, controls)])
     angle_bound = np.deg2rad(aircraft.wing_stall_angle_deg)
     lower = np.array([-angle_bound, 0.0, 0.0, -limits.tail_rad])
     upper = np.array([angle_bound, limits.front_omega, limits.rear_omega, limits.tail_rad])
-    hover = np.sqrt(aircraft.mass * aircraft.gravity / (4 * aircraft.k_thrust))
+    hover = np.sqrt(aircraft.mass * aircraft.gravity / (4 * aircraft.static_thrust_coefficient))
     previous = np.array([0.0, hover, hover, 0.0])
     rows = []
     for speed in SPEEDS:
@@ -73,6 +74,7 @@ def trim_slice(task):
                 break
         error, best = min(attempts, key=lambda attempt: attempt[0])
         pitch, front, rear, tail = best.x
+        pair_thrust = np.asarray(forces_fn(best.x, speed)).ravel()[5:7]
         rows.append({
             "airspeed_mps": speed,
             "front_tilt_deg": angle,
@@ -82,8 +84,8 @@ def trim_slice(task):
             "vertical_force_residual_n": best.fun[1] * aircraft.mass * aircraft.gravity,
             "pitch_moment_residual_nm": best.fun[2] * trim_scale[2],
             "pitch_deg": np.rad2deg(pitch),
-            "front_pair_thrust_n": 2 * aircraft.k_thrust * front**2,
-            "rear_pair_thrust_n": 2 * aircraft.k_thrust * rear**2,
+            "front_pair_thrust_n": pair_thrust[0],
+            "rear_pair_thrust_n": pair_thrust[1],
             "front_rpm_per_motor": RPM_PER_RAD_S * front,
             "rear_rpm_per_motor": RPM_PER_RAD_S * rear,
             "vtail_deg": np.rad2deg(tail),

@@ -14,6 +14,7 @@ def build_aircraft_dynamics(aircraft: AircraftParameters, *, low_speed_full_load
     rotor = RotorModel(
         aircraft.k_thrust, aircraft.max_omega,
         prop_mass_kg=aircraft.prop_mass_kg, prop_radius_m=aircraft.prop_diameter_m / 2,
+        wind_tunnel_thrust=aircraft.wind_tunnel_thrust,
     )
     tail = VtailModel(
         aircraft.vtail_area, aircraft.vtail_arm_length,

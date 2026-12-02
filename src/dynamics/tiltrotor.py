@@ -65,10 +65,21 @@ class TiltrotorDynamics:
         rotor_cmds: np.ndarray,
         tilt_cmd: float,
         height_above_ground: float,
+        air_velocity_body: np.ndarray | None = None,
     ) -> tuple[np.ndarray, np.ndarray, float]:
+        def rotor_load(omega, tilt):
+            direction = np.array([np.sin(tilt), 0.0, -np.cos(tilt)])
+            if air_velocity_body is None:
+                thrust = self.rotor.compute_thrust(float(omega), height_above_ground)
+            else:
+                thrust = self.rotor.compute_thrust(
+                    float(omega), height_above_ground,
+                    axial_inflow_mps=float(air_velocity_body @ direction),
+                )
+            return thrust * direction, thrust
+
         if rotor_cmds.size == 1:
-            thrust = self.rotor.compute_thrust(float(rotor_cmds[0]), height_above_ground)
-            force_body = thrust * np.array([np.sin(tilt_cmd), 0.0, -np.cos(tilt_cmd)])
+            force_body, thrust = rotor_load(rotor_cmds[0], tilt_cmd)
             return force_body, np.zeros(3, dtype=float), float(thrust)
 
         default_positions = [
@@ -102,8 +113,7 @@ class TiltrotorDynamics:
             if tilts:
                 x, y, z = tilted_rotor_position(position_values, rotor_tilt, pivot)
 
-            thrust = self.rotor.compute_thrust(float(omega_cmd), height_above_ground)
-            rotor_force = thrust * np.array([np.sin(rotor_tilt), 0.0, -np.cos(rotor_tilt)])
+            rotor_force, thrust = rotor_load(omega_cmd, rotor_tilt)
             force_body += rotor_force
             moment_body += np.cross(np.array([x, y, z]), rotor_force)
             total_thrust += thrust
@@ -128,12 +138,17 @@ class TiltrotorDynamics:
 
         new_state = state.copy()
         roll, pitch, yaw = state.att
+        R_b2w = rotation_body_to_earth(roll, pitch, yaw)
+        air_velocity_body = None
+        if self.rotor.wind_tunnel_thrust:
+            air_velocity_body = R_b2w.T @ (state.vel - wind_earth)
 
         height_above_ground = max(-state.pos[2], 0.01)
         force_body, rotor_moment, total_thrust = self._rotor_forces_and_moments(
             rotor_cmds,
             tilt_cmd,
             height_above_ground,
+            air_velocity_body,
         )
 
         if self.aero is not None:
@@ -159,7 +174,6 @@ class TiltrotorDynamics:
             aero_moment = np.zeros(3, dtype=float)
             tail_moment = np.zeros(3, dtype=float)
 
-        R_b2w = rotation_body_to_earth(roll, pitch, yaw)
         force_world = R_b2w @ force_body
         gravity_world = np.array([0.0, 0.0, self.mass * self.gravity], dtype=float)
         accel_world = (force_world + gravity_world) / self.mass

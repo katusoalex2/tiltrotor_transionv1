@@ -22,8 +22,13 @@ ELECTRICAL_OPTIONAL_FIELDS = (
     "esc_efficiency",
     "esc_continuous_current_a",
 )
-
-
+# Fields that may appear in aircraft.yaml for documentation or legacy tooling,
+# but are not consumed by the backend calculations.
+_IGNORED_CONFIG_FIELDS = {
+    "Motor_model",
+    "prop_pitch_m",
+    "wing_mean_aerodynamic_chord_m",
+}
 @dataclass(frozen=True)
 class AircraftParameters:
     mass: float
@@ -81,6 +86,7 @@ class AircraftParameters:
     vtail_max_deflection_deg: float
     air_density: float
     gravity: float
+    wind_tunnel_thrust: tuple[tuple[float, float], ...] = ()
 
     @property
     def wing_area(self) -> float:
@@ -191,7 +197,23 @@ class AircraftParameters:
 
     @property
     def max_thrust_per_rotor(self) -> float:
-        return self.k_thrust * self.max_omega**2
+        """Maximum thrust per rotor at static conditions (0 m/s inflow) from wind tunnel data."""
+        if self.wind_tunnel_thrust and len(self.wind_tunnel_thrust) > 0:
+            return self.wind_tunnel_thrust[0][1]  # Static (zero inflow) thrust
+        raise ValueError("Wind tunnel thrust data is required (k_thrust formula no longer used)")
+
+    @property
+    def static_thrust_coefficient(self) -> float:
+        """
+        DEPRECATED: Static thrust coefficient is no longer used.
+        Thrust is now determined directly from wind tunnel data.
+        
+        This property is kept only for backward compatibility.
+        """
+        raise NotImplementedError(
+            "static_thrust_coefficient is deprecated. "
+            "Use wind_tunnel_thrust directly: wind_tunnel_thrust[0][1] for static thrust."
+        )
 
 
 def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> AircraftParameters:
@@ -201,15 +223,18 @@ def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> Aircra
     if not isinstance(values, dict):
         raise ValueError("aircraft configuration must be a mapping")
 
+    for name in _IGNORED_CONFIG_FIELDS:
+        values.pop(name, None)
+
     fields = AircraftParameters.__dataclass_fields__
-    missing = fields.keys() - values.keys()
+    missing = fields.keys() - values.keys() - {"wind_tunnel_thrust"}
     extra = values.keys() - fields.keys()
     if missing or extra:
         raise ValueError(f"aircraft configuration fields: missing={sorted(missing)}, unknown={sorted(extra)}")
 
     scalar_fields = (
         fields.keys()
-        - {"motor_positions", "tilt_pivot_xz_m", "battery_cells"}
+        - {"motor_positions", "tilt_pivot_xz_m", "battery_cells", "wind_tunnel_thrust"}
         - set(ELECTRICAL_OPTIONAL_FIELDS)
     )
     for name in scalar_fields:
@@ -294,4 +319,16 @@ def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> Aircra
             raise ValueError("each motor position must contain three finite coordinates and a tilt flag")
     values["tilt_pivot_xz_m"] = tuple(pivot)
     values["motor_positions"] = tuple(tuple(position) for position in positions)
+    if "wind_tunnel_thrust" in values:
+        samples = values["wind_tunnel_thrust"]
+        if not isinstance(samples, list) or len(samples) < 2 or any(
+            not isinstance(sample, list) or len(sample) != 2 or
+            not all(isinstance(v, (int, float)) and not isinstance(v, bool) and isfinite(v) for v in sample)
+            for sample in samples
+        ):
+            raise ValueError("wind_tunnel_thrust must contain at least two [inflow m/s, thrust N] samples")
+        speeds, thrusts = zip(*samples)
+        if speeds[0] != 0 or any(a >= b for a, b in zip(speeds, speeds[1:])) or min(thrusts) <= 0:
+            raise ValueError("wind_tunnel_thrust requires increasing inflow speeds starting at zero and positive thrust")
+        values["wind_tunnel_thrust"] = tuple(tuple(sample) for sample in samples)
     return AircraftParameters(**values)

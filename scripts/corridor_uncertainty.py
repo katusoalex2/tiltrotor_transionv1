@@ -56,6 +56,9 @@ class Scenario:
             inertia_yy=baseline.inertia_yy * self.mass_scale,
             inertia_zz=baseline.inertia_zz * self.mass_scale,
             k_thrust=baseline.k_thrust * self.thrust_scale,
+            wind_tunnel_thrust=tuple(
+                (speed, thrust * self.thrust_scale) for speed, thrust in baseline.wind_tunnel_thrust
+            ),
             wing_lift_slope=baseline.wing_lift_slope * self.lift_slope_scale,
             wing_drag_coeff=baseline.wing_drag_coeff * self.drag_scale,
             wing_root_le_x_m=baseline.wing_root_le_x_m - shift,
