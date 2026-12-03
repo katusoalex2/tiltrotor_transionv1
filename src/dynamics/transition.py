@@ -344,13 +344,10 @@ def solve_longitudinal_trim(
     if not np.isfinite(omega_limit) or omega_limit <= 0.0 or omega_limit > rotor.max_omega:
         raise ValueError("trim motor speed limit must be positive and within the rotor model limit")
     chord = max(float(aero.chord), 0.01)
-    # Calculate hover omega from wind tunnel data, not k_thrust
-    if not rotor.wind_tunnel_thrust or len(rotor.wind_tunnel_thrust) == 0:
-        raise ValueError("Wind tunnel thrust data is required")
-    static_thrust_per_motor = rotor.wind_tunnel_thrust[0][1]
-    # For hover: 4 * thrust_per_motor * rotor_count_effect = weight
-    # Approximate initial omega as a fraction of the limit
-    hover_omega = omega_limit * 0.6  # Conservative estimate for hover
+    max_static = rotor.compute_thrust(rotor.reference_omega)
+    if max_static <= 0:
+        raise ValueError("positive static rotor thrust is required")
+    hover_omega = rotor.reference_omega * np.sqrt(dynamics.mass * dynamics.gravity / (4 * max_static))
     rear_limit = omega_limit if max_rear_rotor_omega is None else float(max_rear_rotor_omega)
     if not np.isfinite(rear_limit) or not 0.0 < rear_limit <= rotor.max_omega:
         raise ValueError("rear trim motor speed limit must be positive and within the rotor model limit")

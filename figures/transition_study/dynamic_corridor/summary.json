@@ -1,16 +1,18 @@
 {
   "tilt_convention": "90 deg upward (hover), 0 deg forward (cruise)",
-  "status": "no_verified_route",
-  "reason": "No complete transitions passed verification.",
+  "status": "hover_thrust_insufficient",
+  "reason": "Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.",
   "aircraft_signature": "94dd3e354b3df5c7439fe5c7051569d3817aacb8eb8ce9c14adb422f21cf242b",
   "hover_thrust_check": {
     "weight_n": 140.0868,
-    "max_total_thrust_n": 269.2,
+    "max_total_thrust_n": 88.93118958717564,
     "thrust_per_motor_n": 67.3,
-    "data_source": "wind_tunnel_thrust[0][1] (zero inflow measurement)"
+    "unrestricted_total_thrust_n": 269.2,
+    "data_source": "wind tunnel static maximum with provisional squared-RPM scaling",
+    "reference_rpm": 9657.000000000002
   },
-  "routes_attempted": 12,
-  "routes_skipped": 0,
+  "routes_attempted": 0,
+  "routes_skipped": 12,
   "routes_verified": 0,
   "grid_cells": 589,
   "witnessed_cells": 0,

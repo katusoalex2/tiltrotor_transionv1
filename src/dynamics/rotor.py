@@ -17,21 +17,11 @@ def thrust_at_inflow(wind_tunnel_samples, inflow_mps, *, minimum=np.minimum, max
     if not wind_tunnel_samples or len(wind_tunnel_samples) == 0:
         raise ValueError("Wind tunnel data is required")
     
-    # Start with the static (zero inflow) value
     current_thrust = wind_tunnel_samples[0][1]
-    
-    # Interpolate linearly between adjacent data points
     for (low_speed, low_thrust), (high_speed, high_thrust) in zip(wind_tunnel_samples, wind_tunnel_samples[1:]):
-        # Clamp inflow to this segment
         fraction = minimum(maximum((inflow_mps - low_speed) / (high_speed - low_speed), 0.0), 1.0)
-        current_thrust = low_thrust + (high_thrust - low_thrust) * fraction
-        
-        # If inflow is within this segment, return the interpolated value
-        if inflow_mps <= high_speed:
-            return current_thrust
-    
-    # Beyond the last data point, hold the last value
-    return wind_tunnel_samples[-1][1]
+        current_thrust += (high_thrust - low_thrust) * fraction
+    return current_thrust
 
 
 def tilted_rotor_position(position, tilt_rad, pivot_xz=(0.1, 0.0)):
@@ -51,7 +41,7 @@ def tilted_rotor_position(position, tilt_rad, pivot_xz=(0.1, 0.0)):
 
 class RotorModel:
     def __init__(self, k_thrust: float = None, max_omega: float = None, prop_mass_kg: float = 0.010, 
-                 prop_radius_m: float = 0.15, wind_tunnel_thrust=None):
+                 prop_radius_m: float = 0.15, wind_tunnel_thrust=None, reference_omega: float = None):
         """
         Initialize rotor model with either wind tunnel data or k_thrust formula.
         
@@ -68,19 +58,16 @@ class RotorModel:
         self.prop_radius = prop_radius_m
         self.I_prop = (1 / 12) * self.prop_mass * (2 * self.prop_radius) ** 2
         self.wind_tunnel_thrust = wind_tunnel_thrust or []
+        self.reference_omega = reference_omega or max_omega
 
     def compute_thrust(self, omega: float, height_above_ground: float = 100.0, *, axial_inflow_mps: float = 0.0) -> float:
-        """
-        Compute thrust using k_thrust formula.
-        
-        Note: Wind tunnel data is used only in replay post-processing via ThrustScheduler.
-        The optimizer needs RPM-dependent thrust to converge on trim solutions.
-        """
+        """Return thrust using a provisional squared-speed wind-tunnel scaling."""
         omega = np.clip(omega, 0.0, self.max_omega) if self.max_omega else omega
-        
-        # Use k_thrust formula for thrust calculation
-        # This allows the trim solver to converge by varying RPM
-        if self.k_thrust:
+        if self.wind_tunnel_thrust:
+            if not self.reference_omega or self.reference_omega <= 0:
+                raise ValueError("A positive reference motor speed is required for wind tunnel thrust")
+            thrust_oge = thrust_at_inflow(self.wind_tunnel_thrust, axial_inflow_mps) * (omega / self.reference_omega) ** 2
+        elif self.k_thrust:
             thrust_oge = self.k_thrust * (omega ** 2)
         else:
             return 0.0

@@ -18,10 +18,14 @@ cell_voltage_v: 3.7             # assumed voltage per cell; nominal LiPo
 Motor_model: "KDE5215XF-435"
 motor_kv_rpm_per_volt: 435.0
 motor_speed_factor: 1.0         # assumed loaded / no-load speed; 1 = optimistic
-k_thrust: 7.22e-7               # N / (rad/s)^2, per rotor (calibrated to wind tunnel: 67.3 N at 9657 rad/s)
+k_thrust: 1.0e-5                # legacy coefficient for models without wind tunnel data
 # Wind tunnel maximum thrust per motor. Model inflow is the incoming axial
 # component. At speeds outside the sample range the model holds the endpoint.
-# Maximum is referenced to the configured estimated RPM pending measured RPM.
+# Maximum is provisionally referenced to wind_tunnel_reference_rpm. Part-throttle
+# thrust is assumed proportional to squared RPM; neither assumption is measured.
+# Set the RPM at which the maximum thrust was measured; remove the line to fall
+# back to the estimated no-load RPM (KV x pack voltage).
+wind_tunnel_reference_rpm: 5695
 wind_tunnel_thrust:             # [inflow speed in m/s, maximum thrust per motor in N]
   - [0, 67.3]
   - [5, 65.5]

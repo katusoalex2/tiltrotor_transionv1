@@ -41,10 +41,7 @@ class TransitionLimits:
 
 
 def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=False):
-    """
-    Compute front and rear thrust from wind tunnel data at the current inflow speeds.
-    Returns thrust in Newtons (not coefficients), computed directly from wind tunnel measurements.
-    """
+    """Return per-rotor squared-speed coefficients based on wind-tunnel maxima."""
     if not aircraft.wind_tunnel_thrust or len(aircraft.wind_tunnel_thrust) == 0:
         raise ValueError("Wind tunnel thrust data is required")
     
@@ -53,30 +50,12 @@ def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=Fals
     front_inflow = vx * sin(tilt - pitch) + climb * cos(tilt - pitch)
     rear_inflow = -vx * sin(pitch) + climb * cos(pitch)
     
-    if symbolic:
-        # Create CasADi interpolation function for wind tunnel data
-        wt_array = np.array(aircraft.wind_tunnel_thrust)
-        speeds = wt_array[:, 0]
-        thrusts = wt_array[:, 1]
-        
-        # Create interpolation function
-        interp_fn = ca.interpolant("interp", "linear", [speeds.tolist()], thrusts.tolist())
-        
-        return tuple(interp_fn(inflow) for inflow in (front_inflow, rear_inflow))
-    else:
-        # Numerical computation: directly look up thrusts from wind tunnel data
-        # Handle both scalar and array inputs
-        def lookup_thrust(inflow_val):
-            # Convert to scalar if array with single element, or extract values from array
-            if isinstance(inflow_val, np.ndarray):
-                if inflow_val.ndim == 0:
-                    inflow_val = float(inflow_val)
-                else:
-                    # For multi-dimensional arrays, vectorize the lookup
-                    return np.array([thrust_at_inflow(aircraft.wind_tunnel_thrust, float(v)) for v in inflow_val.flat]).reshape(inflow_val.shape)
-            return thrust_at_inflow(aircraft.wind_tunnel_thrust, inflow_val)
-        
-        return tuple(lookup_thrust(inflow) for inflow in (front_inflow, rear_inflow))
+    minimum, maximum = (ca.fmin, ca.fmax) if symbolic else (np.minimum, np.maximum)
+    return tuple(
+        thrust_at_inflow(aircraft.wind_tunnel_thrust, inflow, minimum=minimum, maximum=maximum)
+        / aircraft.thrust_reference_omega**2
+        for inflow in (front_inflow, rear_inflow)
+    )
 
 
 def longitudinal_loads(
@@ -96,10 +75,9 @@ def longitudinal_loads(
     rear_x = [pos[0] for pos in aircraft.motor_positions if not pos[3]]
     if len(front_xz) != 2 or len(rear_x) != 2:
         raise ValueError("transition trajectory requires two tilting and two fixed rotors")
-    front_thrust, rear_thrust = rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, symbolic=True)
-    # front_thrust and rear_thrust are now thrust in Newtons per pair of motors
-    front = front_thrust  # Use thrust directly from wind tunnel data
-    rear = rear_thrust    # Use thrust directly from wind tunnel data
+    front_coefficient, rear_coefficient = rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, symbolic=True)
+    front = 2 * front_coefficient * front_omega**2
+    rear = 2 * rear_coefficient * rear_omega**2
     pivot_x, pivot_z = aircraft.tilt_pivot_xz_m
     front_arm = float(front_xz[:, 0].mean()) - pivot_x + pivot_x * ca.cos(tilt) + pivot_z * ca.sin(tilt)
     rear_arm = float(np.mean(rear_x))
@@ -177,9 +155,13 @@ def longitudinal_loads(
 def optimize_trajectory(
     aircraft, limits, target_speed, guess, *, duration_s=32.0,
     low_speed_full_load_mps=0.5, tilt_schedule_exponent=None, flow_guard_extra_deg=0.0,
-    waypoint=None, margin_objective=False, airborne_start=None,
+    waypoint=None, margin_objective=False, airborne_start=None, trim_tolerance=0.0,
 ):
-    """Solve motion and actuator continuity at nodes and interval midpoints."""
+    """Solve motion and actuator continuity at nodes and interval midpoints.
+
+    ``trim_tolerance`` is a normalized residual (force/weight, moment/(weight*chord))
+    allowed in the per-node steady-trim requirement; zero enforces exact trim.
+    """
     load = longitudinal_loads(aircraft, low_speed_full_load_mps)
     steps = guess.shape[1] - 1
     dt = duration_s / steps
@@ -207,9 +189,7 @@ def optimize_trajectory(
                 f"Aircraft cannot hover: requires {total_weight:.1f} N, "
                 f"but max thrust is {max_hover_thrust:.1f} N (from wind tunnel data)"
             )
-        # Set initial condition to hovering at minimum RPM needed
-        # Since we're using wind tunnel data, we use a nominal RPM that achieves hover thrust
-        hover_omega = limits.front_omega * 0.7  # Conservative initial condition
+        hover_omega = aircraft.thrust_reference_omega * np.sqrt(total_weight / max_hover_thrust)
         opti.subject_to(x[:, 0] == 0)
         opti.subject_to(u[:, 0] == ca.DM([0.0, hover_omega, hover_omega, 0.0]))
     else:
@@ -268,12 +248,11 @@ def optimize_trajectory(
         # body-vertical rotor force. Reserve authority in both directions.
         needed = limits.pitch_reserve_nm / arm
         rear_change = needed * ca.cos(control[0])
-        front_max_thrust, rear_max_thrust = rotor_thrust_coefficients(
+        front_coefficient, rear_coefficient = rotor_thrust_coefficients(
             aircraft, vx, climb, pitch, control[0], symbolic=True,
         )
-        # Note: front_max_thrust and rear_max_thrust are already thrust values in Newtons
-        front_max = front_max_thrust  # Maximum thrust from wind tunnel at current inflow
-        rear_max = rear_max_thrust    # Maximum thrust from wind tunnel at current inflow
+        front_max = 2 * front_coefficient * limits.front_omega**2
+        rear_max = 2 * rear_coefficient * limits.rear_omega**2
         opti.subject_to(opti.bounded(ca.fmax(needed, limits.min_pair_thrust_n), front, front_max - needed))
         opti.subject_to(opti.bounded(ca.fmax(rear_change, limits.min_pair_thrust_n), rear, rear_max - rear_change))
 
@@ -289,7 +268,14 @@ def optimize_trajectory(
             ca.vertcat(trim_speed, 0, 0, trim[0, node], 0),
             ca.vertcat(u[0, node], trim[1:, node]),
         )
-        opti.subject_to(trim_load[:3] == 0)
+        if trim_tolerance > 0:
+            trim_scale_loads = ca.DM([
+                aircraft.gravity, aircraft.gravity,
+                aircraft.mass * aircraft.gravity * max(aircraft.wing_mean_chord_m, 0.01),
+            ])
+            opti.subject_to(opti.bounded(-trim_tolerance, trim_load[:3] / trim_scale_loads, trim_tolerance))
+        else:
+            opti.subject_to(trim_load[:3] == 0)
     for step in range(steps):
         left, right = x[:, step], x[:, step + 1]
         left_rate, right_rate = rhs(left, loads[:, step]), rhs(right, loads[:, step + 1])

@@ -1,4 +1,4 @@
-import numpy as np
+﻿import numpy as np
 import pytest
 
 from src.aero.aerodynamics import AeroModel
@@ -17,6 +17,47 @@ from src.dynamics.transition import (
     transition_speed_envelope,
     rear_thrust_sensitivity_sweep,
 )
+
+
+def test_wind_tunnel_thrust_scales_with_command_and_matches_symbolic_model():
+    from src.configuration.aircraft_models import build_aircraft_dynamics
+    from src.configuration.aircraft_parameters import load_aircraft_parameters
+    from src.dynamics.transition_trajectory import longitudinal_loads, rotor_thrust_coefficients
+    import casadi as ca
+
+    aircraft = load_aircraft_parameters()
+    dynamics = build_aircraft_dynamics(aircraft, low_speed_full_load_mps=2.5)
+    rotor = dynamics.rotor
+    assert rotor.compute_thrust(0, axial_inflow_mps=5) == pytest.approx(0)
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=5) == pytest.approx(65.5)
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega / 2, axial_inflow_mps=5) == pytest.approx(65.5 / 4)
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=25) == pytest.approx(48.8)
+    front, _ = rotor_thrust_coefficients(aircraft, np.array([-1.0, 5.0, 25.0]), 0, 0, np.pi / 2)
+    np.testing.assert_allclose(front * aircraft.thrust_reference_omega**2, [67.3, 65.5, 48.8])
+    symbolic_front, _ = rotor_thrust_coefficients(aircraft, ca.DM(25), 0, 0, np.pi / 2, symbolic=True)
+    assert float(symbolic_front * aircraft.thrust_reference_omega**2) == pytest.approx(48.8)
+
+    hover_omega = aircraft.thrust_reference_omega * np.sqrt(aircraft.mass * aircraft.gravity / (4 * 67.3))
+    state = AircraftState(pos=np.array([0.0, 0.0, -100.0]))
+    dynamics.step(state, np.zeros(3), *([hover_omega] * 4), 0.0, 0.0, 0.0, 0.01)
+    symbolic = longitudinal_loads(aircraft, 2.5)
+    loads = np.asarray(symbolic(np.zeros(5), [0, hover_omega, hover_omega, 0])).ravel()
+    assert loads[1] == pytest.approx(0, abs=1e-10)
+    assert -dynamics.last_diagnostics["acceleration_ned"][2] == pytest.approx(loads[1], abs=1e-10)
+
+
+def test_hover_check_includes_motor_limits():
+    from scripts.transition_study import hover_thrust_check, study_limits
+    from src.configuration.aircraft_parameters import load_aircraft_parameters
+
+    aircraft = load_aircraft_parameters()
+    hover = hover_thrust_check(aircraft, study_limits(aircraft))
+    assert hover["unrestricted_total_thrust_n"] == pytest.approx(269.2)
+    limits = study_limits(aircraft)
+    expected = 2 * 67.3 * ((limits.front_omega / aircraft.thrust_reference_omega) ** 2
+                           + (limits.rear_omega / aircraft.thrust_reference_omega) ** 2)
+    assert hover["max_total_thrust_n"] == pytest.approx(expected)
+    assert hover["max_total_thrust_n"] > hover["weight_n"]
 
 
 def test_disturbed_longitudinal_loads_preserve_reversed_airflow_quadrant():

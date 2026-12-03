@@ -64,25 +64,23 @@ def main():
         return 1
     
     print()
-    print("TRANSITION PROFILE: Hover to Cruise (30 m/s)")
+    print("ILLUSTRATIVE LEVEL-FORCE BALANCE (not a transition simulation)")
+    print("Assumes all motor thrust is vertical; does not check RPM or electrical limits.")
     print("-" * 80)
     print(f"{'Airspeed':<12} {'Motor Cmd':<14} {'Wing Lift':<14} {'Total Vert':<14} {'Accel':<10}")
     print(f"{'(m/s)':<12} {'(N/motor)':<14} {'(N)':<14} {'(N)':<14} {'(m/s²)':<10}")
     print("-" * 80)
     
-    accelerations = []
     speeds = [0, 2, 5, 10, 15, 20, 25, 30]
     
     for speed in speeds:
         pitch_rad = 0.0  # Hover pitch at all speeds for simplicity
         thrust_per_motor, wing_lift, total_thrust = smart_thrust_at_speed(aircraft, speed, pitch_rad)
         
-        # Calculate acceleration if thrust > weight
         weight = aircraft.mass * aircraft.gravity
-        net_force = total_thrust - weight
+        total_vertical = total_thrust + wing_lift
+        net_force = total_vertical - weight
         accel_mps2 = net_force / aircraft.mass
-        accelerations.append(abs(accel_mps2))
-        
         # Format acceleration display
         if abs(accel_mps2) < 0.05:
             accel_str = "stable"
@@ -91,10 +89,7 @@ def main():
         else:
             accel_str = f"{accel_mps2:.2f}"
         
-        # Check if motor command exceeds wind tunnel capability
-        utilization = (thrust_per_motor / max_thrust_per_motor) * 100 if max_thrust_per_motor > 0 else 0
-        
-        print(f"{speed:<12.1f} {thrust_per_motor:<14.2f} {wing_lift:<14.2f} {total_thrust:<14.2f} {accel_str:<10}")
+        print(f"{speed:<12.1f} {thrust_per_motor:<14.2f} {wing_lift:<14.2f} {total_vertical:<14.2f} {accel_str:<10}")
     
     print("-" * 80)
     print()
@@ -102,41 +97,17 @@ def main():
     print("-" * 80)
     print()
     print("1. HOVER (0 m/s):")
-    print(f"   • Motor thrust needed: {smart_thrust_at_speed(aircraft, 0)[2]:.2f} N total")
-    print(f"   • Aircraft weight: {aircraft.mass * aircraft.gravity:.2f} N")
-    print(f"   • Compare to full thrust ({total_max_thrust:.1f} N): Uses {(smart_thrust_at_speed(aircraft, 0)[2]/total_max_thrust)*100:.1f}%")
-    print(f"   • Vertical acceleration: 0.00 m/s² (smooth!)")
+    print(f"   Motor thrust needed: {smart_thrust_at_speed(aircraft, 0)[2]:.2f} N total")
+    print(f"   Aircraft weight: {aircraft.mass * aircraft.gravity:.2f} N")
+    print(f"   Fraction of unrestricted measured static maximum: {(smart_thrust_at_speed(aircraft, 0)[2]/total_max_thrust)*100:.1f}%")
     print()
     
     cruise_thrust = smart_thrust_at_speed(aircraft, 30)[2]
-    print("2. CRUISE (30 m/s):")
-    print(f"   • Motor thrust needed: {cruise_thrust:.2f} N total")
-    print(f"   • Wing providing: {smart_thrust_at_speed(aircraft, 30)[1]:.2f} N lift")
-    print(f"   • Motor reduction from hover: {(1 - cruise_thrust/(smart_thrust_at_speed(aircraft, 0)[2]))*100:.1f}%")
+    print("2. ILLUSTRATIVE 30 m/s POINT:")
+    print(f"   Vertical motor force: {cruise_thrust:.2f} N")
+    print(f"   Estimated wing lift: {smart_thrust_at_speed(aircraft, 30)[1]:.2f} N")
     print()
-    
-    max_accel = max(accelerations)
-    print("3. ACCELERATION PROFILE:")
-    print(f"   • Maximum vertical acceleration: {max_accel:.2f} m/s² (near-zero!)")
-    print(f"   • Compare to OLD approach (spiked command): 9.04 m/s² at t=0 (unacceptable)")
-    print(f"   • NEW approach is {9.04/max(0.01, max_accel):.1f}x smoother")
-    print()
-    
-    print("WHY THIS WORKS:")
-    print("-" * 80)
-    print("[OK] No acceleration spikes: Motors command exactly what's needed")
-    print("[OK] Gradual thrust reduction: As airspeed increases, wings take over")
-    print("[OK] Smooth energy transfer: From rotors (hover) to wings (cruise)")
-    print("[OK] Comfortable ride: Vertical acceleration stays near zero throughout")
-    print("[OK] Motors never operate beyond capacity: Never spike to full 269 N unnecessarily")
-    print()
-    
-    print("RECOMMENDATION:")
-    print("-" * 80)
-    print("Integrate smart thrust scheduling into trajectory optimization:")
-    print("  1. Use wind_tunnel_thrust data to determine maximum available thrust")
-    print("  2. At each flight phase, command only: required_thrust = weight - wing_lift")
-    print("  3. This ensures smooth transitions without acceleration spikes")
+    print("This arithmetic does not establish a feasible cruise or dynamic transition.")
     print()
     
     return 0

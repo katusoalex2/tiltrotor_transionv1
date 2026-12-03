@@ -1,5 +1,5 @@
 {
-  "aircraft_signature": "94317670529f86c739cb5da32ab840a663a693967e4eb74eba0b9b4c00699dfb",
+  "aircraft_signature": "40314256712c8df928c9eef46e88bb8a1bbca5414621d757e32edf6b733dee42",
   "aircraft_mass_kg": 14.28,
   "wind_tunnel_thrust": [
     [
@@ -23,20 +23,22 @@
       48.8
     ]
   ],
-  "thrust_reference_rpm": 9657.000000000002,
+  "thrust_reference_rpm": 5695.0,
   "hover_thrust_check": {
     "weight_n": 140.0868,
-    "max_total_thrust_n": 269.2,
+    "max_total_thrust_n": 255.7119992252738,
     "thrust_per_motor_n": 67.3,
-    "data_source": "wind_tunnel_thrust[0][1] (zero inflow measurement)"
+    "unrestricted_total_thrust_n": 269.2,
+    "data_source": "wind tunnel static maximum with provisional squared-RPM scaling",
+    "reference_rpm": 5695.0
   },
   "tilt_convention": "90 deg upward (hover), 0 deg forward (cruise)",
   "static_points": 665,
-  "static_trim_found": 0,
+  "static_trim_found": 355,
   "front_rpm_limit": 5694.6882208938505,
   "rear_rpm_limit": 5402.455602766991,
   "status": "partial_static_corridor_only",
-  "message": "Static corridor computed successfully; dynamic trajectory optimization exceeded iteration limit",
-  "note": "This is expected when changing thrust models. Static trim points are valid.",
-  "error_type": "RuntimeError"
+  "message": "Dynamic trajectory optimization failed; no trajectory was verified.",
+  "error_type": "RuntimeError",
+  "error": "Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:217:\n.../casadi/core/optistack_internal.cpp:1353: Assertion \"return_success(accept_limit)\" failed:\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'"
 }

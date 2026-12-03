@@ -1,13 +1,13 @@
 route_id,tilt_schedule_exponent,status,reason
-0,,replay_failed,replay stopped at 0.00 s: vert_accel (9.04 > 2.0 m/s²)
-1,0.38,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-2,0.6,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-3,0.85,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-4,1.1,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-5,1.45,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-6,1.9,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-7,2.5,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-8,3.3,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-9,4.5,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-10,6.5,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
-11,9.0,solver_failed,Solver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is 'Maximum_Iterations_Exceeded'
+0,,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+1,0.38,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+2,0.6,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+3,0.85,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+4,1.1,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+5,1.45,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+6,1.9,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+7,2.5,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+8,3.3,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+9,4.5,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+10,6.5,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.
+11,9.0,hover_blocked,Estimated hover thrust under modeled RPM limits: 88.9 N for 140.1 N of weight. This uses an unmeasured reference RPM and provisional squared-RPM scaling.

@@ -42,21 +42,39 @@ TILT_CELL = 5
 CORRIDOR_OUTPUT = OUTPUT / "dynamic_corridor"
 
 
+class StudyUnavailableError(RuntimeError):
+    """The prerequisite study has not produced a usable trajectory."""
+
+
 def load_study_summary():
-    with (OUTPUT / "summary.json").open(encoding="utf-8") as stream:
+    summary_path = OUTPUT / "summary.json"
+    if not summary_path.is_file():
+        raise StudyUnavailableError(
+            "Transition study summary is missing. Run scripts\\transition_study.py first "
+            "and check that its optimization succeeds."
+        )
+    with summary_path.open(encoding="utf-8") as stream:
         summary = json.load(stream)
     aircraft = load_aircraft_parameters()
     if summary.get("tilt_convention") != TILT_CONVENTION:
-        raise ValueError("Regenerate the transition study for the current rotor-angle convention")
+        raise StudyUnavailableError("Regenerate the transition study for the current rotor-angle convention.")
     if (aircraft.wind_tunnel_thrust or "aircraft_signature" in summary) and (
         summary.get("aircraft_signature") != aircraft_signature(aircraft)
     ):
-        raise ValueError("Regenerate the transition study for the current aircraft configuration")
+        raise StudyUnavailableError(
+            "The aircraft configuration has changed. Run scripts\\transition_study.py "
+            "to regenerate the study before running the corridor."
+        )
     return summary
 
 
 def load_static_grid():
-    with (OUTPUT / "static_corridor.csv").open(newline="", encoding="utf-8") as stream:
+    static_path = OUTPUT / "static_corridor.csv"
+    if not static_path.is_file():
+        raise StudyUnavailableError(
+            "The static corridor is missing. Run scripts\\transition_study.py first."
+        )
+    with static_path.open(newline="", encoding="utf-8") as stream:
         return {
             (int(row["airspeed_mps"]), int(row["front_tilt_deg"])): row["static_trim_found"] == "True"
             for row in csv.DictReader(stream)
@@ -67,8 +85,19 @@ def load_study():
     summary = load_study_summary()
     if summary.get("status") == "hover_thrust_insufficient":
         raise ValueError("The current aircraft cannot trim in hover under the study motor limits")
+    if summary.get("status") == "partial_static_corridor_only":
+        raise StudyUnavailableError(
+            "The transition study did not produce an optimized trajectory: "
+            "its dynamic optimization failed. The static grid alone cannot verify a corridor."
+        )
     static = load_static_grid()
-    with (OUTPUT / "optimized_trajectory.csv").open(newline="", encoding="utf-8") as stream:
+    trajectory_path = OUTPUT / "optimized_trajectory.csv"
+    if not trajectory_path.is_file():
+        raise StudyUnavailableError(
+            "The optimized trajectory is missing. Run scripts\\transition_study.py "
+            "and check that its dynamic optimization succeeds before running the corridor."
+        )
+    with trajectory_path.open(newline="", encoding="utf-8") as stream:
         plan = list(csv.DictReader(stream))
     names = (
         "forward_speed_mps", "climb_rate_mps", "altitude_change_m", "pitch_deg", "pitch_rate_deg_s",
@@ -130,7 +159,6 @@ def explore_route(task):
 
     rt, motion, control, loads, discrepancy = replay_trajectory(
         aircraft, dynamics, limits, time, motion, control, step_s=REPLAY_DT, stop_on_limit=True,
-        scheduler=ThrustScheduler(aircraft, aircraft.wind_tunnel_thrust),
     )
     rows = path_rows(aircraft, limits, rt, motion, control, loads)
     if rt[-1] < DURATION - 1e-6:
@@ -281,8 +309,9 @@ def main():
     if hover_blocked:
         static = load_static_grid()
         hover = study["hover_thrust_check"]
-        reason = (f"Hover thrust capped at {hover['max_total_thrust_n']:.1f} N "
-                  f"for {hover['weight_n']:.1f} N of weight.")
+        reason = (f"Estimated hover thrust under modeled RPM limits: {hover['max_total_thrust_n']:.1f} N "
+                  f"for {hover['weight_n']:.1f} N of weight. "
+                  "This uses an unmeasured reference RPM and provisional squared-RPM scaling.")
         route_rows = [
             {"route_id": index, "tilt_schedule_exponent": exponent, "status": "hover_blocked", "reason": reason}
             for index, exponent in enumerate(SCHEDULES)
@@ -350,4 +379,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except StudyUnavailableError as error:
+        sys.exit(f"[ERROR] {error}")

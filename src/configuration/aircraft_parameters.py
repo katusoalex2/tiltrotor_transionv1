@@ -87,6 +87,7 @@ class AircraftParameters:
     air_density: float
     gravity: float
     wind_tunnel_thrust: tuple[tuple[float, float], ...] = ()
+    wind_tunnel_reference_rpm: float | None = None
 
     @property
     def wing_area(self) -> float:
@@ -196,12 +197,16 @@ class AircraftParameters:
         return self.estimated_motor_rpm * 2.0 * pi / 60.0
 
     @property
+    def thrust_reference_omega(self) -> float:
+        """Motor speed at which the wind-tunnel maximum thrust was measured."""
+        rpm = self.wind_tunnel_reference_rpm or self.estimated_motor_rpm
+        return rpm * 2.0 * pi / 60.0
+
+    @property
     def max_thrust_per_rotor(self) -> float:
-        """Maximum thrust per rotor at static conditions.
-        
-        Uses k_thrust formula for optimizer compatibility.
-        Wind tunnel data is used only in replay post-processing via ThrustScheduler.
-        """
+        """Maximum static thrust per rotor."""
+        if self.wind_tunnel_thrust:
+            return self.wind_tunnel_thrust[0][1]
         return self.k_thrust * self.max_omega**2
 
 
@@ -216,16 +221,22 @@ def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> Aircra
         values.pop(name, None)
 
     fields = AircraftParameters.__dataclass_fields__
-    missing = fields.keys() - values.keys() - {"wind_tunnel_thrust"}
+    missing = fields.keys() - values.keys() - {"wind_tunnel_thrust", "wind_tunnel_reference_rpm"}
     extra = values.keys() - fields.keys()
     if missing or extra:
         raise ValueError(f"aircraft configuration fields: missing={sorted(missing)}, unknown={sorted(extra)}")
 
     scalar_fields = (
         fields.keys()
-        - {"motor_positions", "tilt_pivot_xz_m", "battery_cells", "wind_tunnel_thrust"}
+        - {"motor_positions", "tilt_pivot_xz_m", "battery_cells", "wind_tunnel_thrust", "wind_tunnel_reference_rpm"}
         - set(ELECTRICAL_OPTIONAL_FIELDS)
     )
+    reference_rpm = values.get("wind_tunnel_reference_rpm")
+    if reference_rpm is not None and (
+        isinstance(reference_rpm, bool) or not isinstance(reference_rpm, (int, float))
+        or not isfinite(reference_rpm) or reference_rpm <= 0
+    ):
+        raise ValueError("wind_tunnel_reference_rpm must be null or a positive finite number")
     for name in scalar_fields:
         value = values[name]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):

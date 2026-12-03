@@ -68,23 +68,24 @@ def aircraft_signature(aircraft):
 
 
 def hover_thrust_check(aircraft, limits):
-    """
-    Check if the aircraft can hover using ONLY wind tunnel thrust data.
-    
-    Total hover thrust = 4 × (thrust per motor at zero inflow)
-    """
+    """Estimate hover thrust at the configured electrical and reserve limits."""
     if not aircraft.wind_tunnel_thrust or len(aircraft.wind_tunnel_thrust) == 0:
         raise ValueError("Wind tunnel thrust data is required for hover check")
     
     weight = aircraft.mass * aircraft.gravity
-    static_thrust_per_motor = aircraft.wind_tunnel_thrust[0][1]  # At 0 m/s inflow
-    max_total_thrust_n = 4 * static_thrust_per_motor  # 4 rotors total
+    static_thrust_per_motor = aircraft.wind_tunnel_thrust[0][1]
+    max_total_thrust_n = 2 * static_thrust_per_motor * (
+        (limits.front_omega / aircraft.thrust_reference_omega)**2
+        + (limits.rear_omega / aircraft.thrust_reference_omega)**2
+    )
     
     return {
         "weight_n": weight,
         "max_total_thrust_n": max_total_thrust_n,
         "thrust_per_motor_n": static_thrust_per_motor,
-        "data_source": "wind_tunnel_thrust[0][1] (zero inflow measurement)",
+        "unrestricted_total_thrust_n": 4 * static_thrust_per_motor,
+        "data_source": "wind tunnel static maximum with provisional squared-RPM scaling",
+        "reference_rpm": aircraft.thrust_reference_omega * RPM_PER_RAD_S,
     }
 
 
@@ -114,10 +115,31 @@ def trim_point(dynamics, limits, speed, tilt, seeds=()):
     return best
 
 
-def trajectory_guess(dynamics, limits, scheduler=None, *, target_speed=TARGET_SPEED, steps=96):
+def corridor_tilt_schedule(corridor, margin_deg=5.0, target_speed=TARGET_SPEED):
+    """Return (speeds, elevation_deg) of a monotone tilt path inside the static trim corridor."""
+    lowest = {}
+    for row in corridor:
+        if row["static_trim_found"]:
+            speed = row["airspeed_mps"]
+            lowest[speed] = min(lowest.get(speed, 90), row["front_tilt_deg"])
+    speeds = sorted(speed for speed in lowest if speed <= target_speed)
+    if not speeds or 0 not in lowest:
+        return None
+    # Elevation can only decrease with time, so keep the highest lower bound still ahead.
+    elevation = np.maximum.accumulate([lowest[speed] for speed in speeds][::-1])[::-1]
+    elevation = np.minimum(elevation + margin_deg, 90.0)
+    return np.array(speeds, dtype=float), elevation
+
+
+def trajectory_guess(dynamics, limits, corridor=None, *, target_speed=TARGET_SPEED, steps=96):
     fraction = np.linspace(0.0, 1.0, steps + 1)
     speed = target_speed * fraction**2 * (3.0 - 2.0 * fraction)
-    tilt = np.deg2rad(np.interp(speed, [0, 2, 4, 8, 12, 20, target_speed], [0, 12, 22, 41, 57, 78, 90]))
+    schedule = None if corridor is None else corridor_tilt_schedule(corridor, target_speed=target_speed)
+    if schedule is None:
+        tilt = np.deg2rad(np.interp(speed, [0, 2, 4, 8, 12, 20, target_speed], [0, 12, 22, 41, 57, 78, 90]))
+    else:
+        tilt = deflection_rad_from_tilt_deg(np.interp(speed, *schedule))
+        tilt[-1] = np.pi / 2
     motion = np.zeros((5, steps + 1))
     motion[0] = speed
     controls = np.empty((4, steps + 1))
@@ -131,11 +153,11 @@ def trajectory_guess(dynamics, limits, scheduler=None, *, target_speed=TARGET_SP
     return np.vstack((motion, controls))
 
 
-def solve_study_trajectory(aircraft, dynamics, limits, *, steps=96):
-    guess = trajectory_guess(dynamics, limits, steps=steps)
+def solve_study_trajectory(aircraft, dynamics, limits, corridor=None, *, steps=96):
+    guess = trajectory_guess(dynamics, limits, corridor, steps=steps)
     return optimize_trajectory(
         aircraft, limits, TARGET_SPEED, guess, duration_s=DURATION,
-        low_speed_full_load_mps=dynamics.aero.low_speed_full_load_mps,
+        low_speed_full_load_mps=dynamics.aero.low_speed_full_load_mps, trim_tolerance=TRIM_TOLERANCE,
     )
 
 
@@ -184,7 +206,7 @@ def replay_trajectory(
     aircraft, dynamics, limits, time, motion, controls, *,
     step_s=0.02, planned_full_load_speed=LOW_SPEED_FULL_LOAD, stop_on_limit=False,
     plant_aircraft=None, wind_at=None, tilt_response_s=0.0, tail_reserve_rad=0.0, availability_at=None,
-    initialize_from_plan=False, scheduler=None,
+    initialize_from_plan=False,
 ):
     """Track the plan in the rigid-body integrator using bounded load feedback."""
     load = longitudinal_loads(aircraft, dynamics.aero.low_speed_full_load_mps)
@@ -211,26 +233,6 @@ def replay_trajectory(
     nominal_state = reference(sample_times).T
     nominal_rate = reference.derivative()(sample_times).T
     nominal_controls = np.vstack([np.interp(sample_times, time, control) for control in controls])
-    
-    # Apply smart thrust limiting if scheduler provided
-    if scheduler is None:
-        scheduler = ThrustScheduler(aircraft, aircraft.wind_tunnel_thrust)
-    
-    # Interpolate airspeed at sample times for smart thrust calculation
-    airspeed_at_samples = np.interp(sample_times, time, motion[0])
-    
-    # Maximum thrust per motor at zero inflow (from wind tunnel data)
-    max_thrust_per_motor = aircraft.wind_tunnel_thrust[0][1]  # 67.3 N
-    
-    # Apply smart thrust ceiling to motor commands
-    for i, airspeed in enumerate(airspeed_at_samples):
-        smart_thrust_needed = scheduler.thrust_per_motor_needed(airspeed)
-        # RPM needed to provide smart thrust (thrust ~ RPM^2)
-        rpm_ratio = np.sqrt(np.clip(smart_thrust_needed / max_thrust_per_motor, 0, 1))
-        # Cap motor RPMs to this ratio of their maximum
-        nominal_controls[1, i] = min(nominal_controls[1, i], limits.front_omega * rpm_ratio)
-        nominal_controls[2, i] = min(nominal_controls[2, i], limits.rear_omega * rpm_ratio)
-    
     if initialize_from_plan:
         vx, climb, height, pitch, pitch_rate = motion[:, 0]
         state = AircraftState(
@@ -247,15 +249,6 @@ def replay_trajectory(
         raise ValueError("tail reserve must be nonnegative and leave usable travel")
     static_lower = np.array([0.0, 0.0, -tail_bound])
     static_upper = np.array([limits.front_omega, limits.rear_omega, tail_bound])
-    
-    # Pre-compute smart thrust RPM limits at all sample times
-    smart_rpm_limits = np.zeros((2, n))  # Front and rear motor limits at each time step
-    for i, airspeed in enumerate(airspeed_at_samples):
-        smart_thrust_needed = scheduler.thrust_per_motor_needed(airspeed)
-        rpm_ratio = np.sqrt(np.clip(smart_thrust_needed / max_thrust_per_motor, 0, 1))
-        smart_rpm_limits[0, i] = limits.front_omega * rpm_ratio
-        smart_rpm_limits[1, i] = limits.rear_omega * rpm_ratio
-    
     motor_rate = limits.motor_slew_rpm_s / RPM_PER_RAD_S
     permitted_change = dt * np.array([motor_rate, motor_rate, np.deg2rad(limits.tail_rate_deg_s)])
     command_scale = np.array([200.0, 200.0, 0.04])
@@ -269,33 +262,9 @@ def replay_trajectory(
         air_state = actual.copy()
         air_state[0] -= wind[0]
         command = nominal_controls[:, index].copy()
-        if index == 0:
-            # Debug first time step
-            print(f"DEBUG index=0:")
-            print(f"  actual state = {actual}")
-            print(f"  nominal_state[:, 0] = {nominal_state[:, 0]}")
-            print(f"  nominal_rate[:, 0] = {nominal_rate[:, 0]}")
-            print(f"  nominal vertical accel (rate[1]) = {nominal_rate[1, 0]:.6f} m/s²")
-            print(f"  command = {command}")
-            sys.stdout.flush()
         if tilt_response_s > 0:
             rate = (command[0] - state.tilt) * -np.expm1(-dt / tilt_response_s) / dt
             command[0] = state.tilt + dt * np.clip(rate, -aircraft.max_tilt_rate, aircraft.max_tilt_rate)
-        if index == 0:
-            print(f"  nominal_controls[1, 0] = {nominal_controls[1, 0] * RPM_PER_RAD_S:.0f} RPM")
-            print(f"  smart_rpm_limits[0, 0] = {smart_rpm_limits[0, 0] * RPM_PER_RAD_S:.0f} RPM")
-            # Estimate thrust produced by this RPM
-            # Thrust ~ RPM^2, so: thrust = thrust_max * (RPM/RPM_max)^2
-            rpm_max_front = limits.front_omega * RPM_PER_RAD_S
-            rpm_at_index_0 = nominal_controls[1, 0] * RPM_PER_RAD_S
-            rpm_ratio = rpm_at_index_0 / rpm_max_front
-            estimated_thrust_per_motor = max_thrust_per_motor * (rpm_ratio ** 2)
-            print(f"  RPM ratio: {rpm_ratio:.4f}")
-            print(f"  Est. thrust per motor at {rpm_at_index_0:.0f} RPM: {estimated_thrust_per_motor:.2f} N")
-            print(f"  Est. total thrust from 4 motors: {4*estimated_thrust_per_motor:.2f} N")
-            print(f"  Aircraft weight: 140.09 N")
-            print(f"  Expected vertical accel: {(4*estimated_thrust_per_motor - 140.09) / 14.28:.2f} m/s²")
-            sys.stdout.flush()
         if index:
             error = nominal_state[:, index] - actual
             target = nominal_rate[[0, 1, 4], index].copy()
@@ -303,9 +272,7 @@ def replay_trajectory(
             target += [1.0 * error[0], 2.5 * error[1] + error[2],
                        aircraft.inertia_yy * (8.0 * error[4] + 14.0 * error[3])]
             lower = np.maximum(static_lower, previous_command - permitted_change)
-            # Apply smart thrust limits as hard upper bounds in feedback control
-            smart_upper = np.array([smart_rpm_limits[0, index], smart_rpm_limits[1, index], tail_bound])
-            upper = np.minimum(smart_upper, previous_command + permitted_change)
+            upper = np.minimum(static_upper, previous_command + permitted_change)
             command[1:] = np.clip(command[1:], lower, upper)
             for _ in range(2):
                 local_load = np.asarray(load(air_state, command)).ravel()[:3]
@@ -321,17 +288,10 @@ def replay_trajectory(
         if availability_at is not None:
             applied[1:3] *= np.sqrt(availability_at(sample_times[index]))
         tilt, front, rear, tail = applied
-        if index == 0:
-            print(f"  applied command = {applied}")
-            sys.stdout.flush()
         next_state = dynamics.step(state, wind, front, front, rear, rear, tilt, tail, tail, dt)
         diag = dynamics.last_diagnostics
         forces = np.asarray(plant_load(air_state, applied)).ravel()
         measured = np.array([diag["acceleration_ned"][0], -diag["acceleration_ned"][2], diag["moment_body"][1]])
-        if index == 0:
-            print(f"  forces/loads = {forces}")
-            print(f"  measured accel = {measured}")
-            sys.stdout.flush()
         model_discrepancy = max(model_discrepancy, float(np.max(np.abs(measured - forces[:3]))))
         forces[:3] = measured
         actual_motion[:, index] = actual
@@ -564,7 +524,7 @@ def main():
         "aircraft_signature": aircraft_signature(aircraft),
         "aircraft_mass_kg": aircraft.mass,
         "wind_tunnel_thrust": aircraft.wind_tunnel_thrust,
-        "thrust_reference_rpm": aircraft.estimated_motor_rpm if aircraft.wind_tunnel_thrust else None,
+        "thrust_reference_rpm": aircraft.thrust_reference_omega * RPM_PER_RAD_S if aircraft.wind_tunnel_thrust else None,
         "hover_thrust_check": hover,
         "tilt_convention": TILT_CONVENTION,
         "static_points": len(corridor),
@@ -577,42 +537,39 @@ def main():
         with (OUTPUT / "summary.json").open("w", encoding="utf-8") as stream:
             json.dump(summary, stream, indent=2, default=lambda value: value.item())
             stream.write("\n")
-        print(f"Transition blocked: hover thrust capped at {hover['max_total_thrust_n']:.1f} N "
-              f"for {hover['weight_n']:.1f} N of weight.", flush=True)
+        print(f"Transition blocked: estimated hover thrust under modeled RPM limits is "
+              f"{hover['max_total_thrust_n']:.1f} N for {hover['weight_n']:.1f} N of weight. "
+              "The RPM reference and squared-RPM scaling are unverified assumptions.", flush=True)
         return
 
     try:
-        time, motion, controls = solve_study_trajectory(aircraft, dynamics, limits)
-    except Exception as e:
+        time, motion, controls = solve_study_trajectory(aircraft, dynamics, limits, corridor)
+    except RuntimeError as e:
         print(f"\n[WARNING] Dynamic trajectory optimization failed")
         print(f"    Error: {type(e).__name__}: {str(e)[:200]}")
         print("    Creating partial summary with static corridor only...")
-        # Generate a partial summary with static corridor data
         summary = context | {
             "status": "partial_static_corridor_only",
-            "message": "Static corridor computed successfully; dynamic trajectory optimization exceeded iteration limit",
-            "note": "This is expected when changing thrust models. Static trim points are valid.",
+            "message": "Dynamic trajectory optimization failed; no trajectory was verified.",
             "error_type": type(e).__name__,
+            "error": str(e),
         }
         with (OUTPUT / "summary.json").open("w", encoding="utf-8") as stream:
             json.dump(summary, stream, indent=2, default=lambda value: value.item() if hasattr(value, 'item') else str(value))
             stream.write("\n")
         num_valid_trims = sum(row['static_trim_found'] for row in corridor)
-        print(f"\n[SUCCESS] Partial study summary saved.")
+        print("\n[WARNING] Partial study summary saved; no dynamic trajectory was verified.")
         print(f"   Static corridor: {num_valid_trims} valid trim points")
         print(f"   Summary file: {OUTPUT / 'summary.json'}")
-        return
+        raise
     
     load = longitudinal_loads(aircraft, LOW_SPEED_FULL_LOAD)
     plan = path_rows(aircraft, limits, time, motion, controls, np.asarray(load.map(time.size)(motion, controls)))
     check_static_path(dynamics, limits, plan)
     write_csv(OUTPUT / "optimized_trajectory.csv", plan)
 
-    # Create scheduler for smart thrust
-    scheduler = ThrustScheduler(aircraft, aircraft.wind_tunnel_thrust)
-    
     replay_time, actual, commands, actual_load, discrepancy = replay_trajectory(
-        aircraft, dynamics, limits, time, motion, controls, step_s=0.01, scheduler=scheduler,
+        aircraft, dynamics, limits, time, motion, controls, step_s=0.01,
     )
     replay = path_rows(aircraft, limits, replay_time, actual, commands, actual_load)
     replay_results = dynamic_summary(aircraft, limits, replay)
@@ -620,7 +577,7 @@ def main():
     write_csv(OUTPUT / "rigid_body_replay.csv", replay)
 
     raw_time, raw_motion, raw_commands, raw_loads, _ = replay_trajectory(
-        aircraft, baseline, limits, time, motion, controls, step_s=0.01, stop_on_limit=True, scheduler=scheduler,
+        aircraft, baseline, limits, time, motion, controls, step_s=0.01, stop_on_limit=True,
     )
     raw = path_rows(aircraft, limits, raw_time, raw_motion, raw_commands, raw_loads)
     write_csv(OUTPUT / "original_cutoff_replay.csv", raw)
