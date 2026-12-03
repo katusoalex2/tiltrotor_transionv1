@@ -13,9 +13,12 @@ from dataclasses import dataclass
 import casadi as ca
 import numpy as np
 
+from src.aero.rotor_inplane import edge_speed_scale, inplane_force_gain
+from src.aero.slipstream import wing_loads_with_slipstream, wing_slipstream_fractions
+from src.aero.vtail import wing_downwash_rad
 from src.aero.wing_polar import low_speed_aerodynamic_factor, wing_lift_drag_coefficients
 from src.configuration.aircraft_parameters import AircraftParameters
-from src.dynamics.rotor import thrust_at_inflow
+from src.dynamics.rotor import thrust_at_inflow, thrust_at_speed_and_inflow
 
 
 RPM_PER_RAD_S = 30.0 / np.pi
@@ -38,10 +41,17 @@ class TransitionLimits:
     min_pair_thrust_n: float = 4.0
     stall_reserve_deg: float = 3.0
     wingborne_speed_mps: float = 12.0
+    alpha_limit_deg: float | None = None  # clean-wing angle-of-attack bound for static trims (None = none)
 
 
-def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=False):
-    """Return per-rotor squared-speed coefficients based on wind-tunnel maxima."""
+def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=False,
+                              front_omega=None, rear_omega=None):
+    """Return per-rotor squared-speed coefficients based on wind-tunnel maxima.
+
+    With rotor speeds given, the coefficient follows advance-ratio similarity
+    (thrust = coefficient * omega^2 matches thrust_at_speed_and_inflow). Without
+    them, the coefficient is evaluated at the wind-tunnel reference speed.
+    """
     if not aircraft.wind_tunnel_thrust or len(aircraft.wind_tunnel_thrust) == 0:
         raise ValueError("Wind tunnel thrust data is required")
     
@@ -51,11 +61,23 @@ def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=Fals
     rear_inflow = -vx * sin(pitch) + climb * cos(pitch)
     
     minimum, maximum = (ca.fmin, ca.fmax) if symbolic else (np.minimum, np.maximum)
-    return tuple(
-        thrust_at_inflow(aircraft.wind_tunnel_thrust, inflow, minimum=minimum, maximum=maximum)
-        / aircraft.thrust_reference_omega**2
-        for inflow in (front_inflow, rear_inflow)
-    )
+    reference = aircraft.thrust_reference_omega
+    coefficients = []
+    for inflow, omega in ((front_inflow, front_omega), (rear_inflow, rear_omega)):
+        if omega is None:
+            coefficients.append(
+                thrust_at_inflow(aircraft.wind_tunnel_thrust, inflow, minimum=minimum, maximum=maximum)
+                / reference**2
+            )
+        else:
+            omega_safe = maximum(omega, 1e-6 * reference)
+            coefficients.append(
+                thrust_at_inflow(
+                    aircraft.wind_tunnel_thrust, inflow * reference / omega_safe,
+                    minimum=minimum, maximum=maximum,
+                ) / reference**2
+            )
+    return tuple(coefficients)
 
 
 def longitudinal_loads(
@@ -69,13 +91,15 @@ def longitudinal_loads(
     """
     state = ca.SX.sym("state", 5)
     control = ca.SX.sym("control", 4)
-    vx, climb, _height, pitch, _pitch_rate = ca.vertsplit(state)
+    vx, climb, _height, pitch, pitch_rate = ca.vertsplit(state)
     tilt, front_omega, rear_omega, tail = ca.vertsplit(control)
     front_xz = np.array([pos[:3:2] for pos in aircraft.motor_positions if pos[3]])
     rear_x = [pos[0] for pos in aircraft.motor_positions if not pos[3]]
     if len(front_xz) != 2 or len(rear_x) != 2:
         raise ValueError("transition trajectory requires two tilting and two fixed rotors")
-    front_coefficient, rear_coefficient = rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, symbolic=True)
+    front_coefficient, rear_coefficient = rotor_thrust_coefficients(
+        aircraft, vx, climb, pitch, tilt, symbolic=True, front_omega=front_omega, rear_omega=rear_omega,
+    )
     front = 2 * front_coefficient * front_omega**2
     rear = 2 * rear_coefficient * rear_omega**2
     pivot_x, pivot_z = aircraft.tilt_pivot_xz_m
@@ -98,57 +122,93 @@ def longitudinal_loads(
         u_body = speed * ca.cos(alpha)
         w_body = speed * ca.sin(alpha)
     disk_area = np.pi * (aircraft.prop_diameter_m / 2.0)**2
-    induced = ca.sqrt((front + rear) / (8.0 * aircraft.air_density * disk_area) + 1e-12)
-    u_eff = u_body + induced * ca.sin(tilt)
-    w_eff = w_body + induced * ca.cos(tilt)
-    angle_u = (
-        ca.if_else(u_eff**2 + w_eff**2 > 1e-12, u_eff, 1e-6)
-        if exact_kinematics else ca.fmax(u_eff, 1e-6)
+    front_fraction, rear_fraction = wing_slipstream_fractions(aircraft)
+    wing = wing_loads_with_slipstream(
+        u_body, w_body, tilt, front, rear,
+        wing_area=aircraft.wing_area, rho=aircraft.air_density, disk_area=disk_area,
+        front_fraction=front_fraction, rear_fraction=rear_fraction,
+        polar=dict(
+            cl_zero=aircraft.wing_lift_coefficient_zero,
+            lift_slope_per_rad=aircraft.wing_lift_slope,
+            stall_angle_rad=np.deg2rad(aircraft.wing_stall_angle_deg),
+            cd_zero=aircraft.wing_drag_coeff,
+            aspect_ratio=aircraft.wing_aspect_ratio,
+            oswald_efficiency=aircraft.oswald_efficiency,
+            cd_90=aircraft.wing_drag_coeff_90,
+        ),
+        mean_chord=aircraft.wing_mean_chord_m, cm_zero=aircraft.wing_pitch_moment_zero,
+        cm_slope=aircraft.wing_pitch_moment_slope, low_speed_full_load_mps=low_speed_full_load_mps,
+        symbolic=True,
     )
-    alpha_eff = ca.atan2(w_eff, angle_u)
-    cl_wing, cd_wing = wing_lift_drag_coefficients(
-        alpha_eff,
-        cl_zero=aircraft.wing_lift_coefficient_zero,
-        lift_slope_per_rad=aircraft.wing_lift_slope,
-        stall_angle_rad=np.deg2rad(aircraft.wing_stall_angle_deg),
-        cd_zero=aircraft.wing_drag_coeff,
-        aspect_ratio=aircraft.wing_aspect_ratio,
-        oswald_efficiency=aircraft.oswald_efficiency,
-    )
+    alpha_eff = wing["slipstream_alpha"]
+    lift = wing["lift"]
     active = low_speed_aerodynamic_factor(speed, low_speed_full_load_mps)
-    q_wing_area = active * 0.5 * aircraft.air_density * (u_eff**2 + w_eff**2) * aircraft.wing_area
-    lift, drag = q_wing_area * cl_wing, q_wing_area * cd_wing
+
+    # Rotor in-plane (H) force per pair, body axes (src.aero.rotor_inplane). The front
+    # disk plane holds (cos t, 0, sin t); the rear disks are horizontal.
+    radius = aircraft.prop_diameter_m / 2.0
+    inplane = dict(rho=aircraft.air_density, radius=radius, solidity=aircraft.prop_solidity,
+                   blade_drag_coeff=aircraft.prop_blade_drag_coeff,
+                   mean_pitch_rad=aircraft.prop_mean_blade_pitch_rad, symbolic=True)
+    front_edge = u_body * ca.cos(tilt) + w_body * ca.sin(tilt)
+    front_axial = u_body * ca.sin(tilt) - w_body * ca.cos(tilt)
+    front_inplane = -2 * inplane_force_gain(front_omega, front_axial, wing["front_induced"], **inplane) \
+        * edge_speed_scale(ca.fabs(front_edge), front_omega * radius, symbolic=True) * front_edge
+    rear_inplane = -2 * inplane_force_gain(rear_omega, -w_body, wing["rear_induced"], **inplane) \
+        * edge_speed_scale(ca.fabs(u_body), rear_omega * radius, symbolic=True) * u_body
+    rotor_x = front_inplane * ca.cos(tilt) + rear_inplane
+    rotor_z = front_inplane * ca.sin(tilt)
+    front_hub_z = float(front_xz[:, 1].mean()) - pivot_z
+    rear_hub_z = float(np.mean([pos[2] for pos in aircraft.motor_positions if not pos[3]]))
+    front_inplane_moment = front_inplane * (pivot_z * ca.cos(tilt) - pivot_x * ca.sin(tilt) + front_hub_z)
+    rear_inplane_moment = rear_inplane * rear_hub_z
+
+    # V-tail in the wing wake: downwash turns the local flow down, the wake lowers the
+    # dynamic pressure, and lift and drag act normal to and along that local flow.
     tail_cosine = np.cos(np.deg2rad(aircraft.vtail_dihedral_deg))
+    downwash = wing_downwash_rad(lift, speed_squared, rho=aircraft.air_density, wingspan=aircraft.wingspan,
+                                 factor=aircraft.vtail_downwash_factor, symbolic=True)
+    # Pitch rate moves the tail through the air at q x arm (tail pitch damping); zero in trim.
+    tail_u = ca.if_else(speed_squared > 1e-12, u_body, 1e-6) if exact_kinematics else u_body
+    tail_flow = ca.atan2(w_body + pitch_rate * aircraft.vtail_arm_length, tail_u) - downwash
     cl_tail = ca.fmin(aircraft.vtail_max_lift_coefficient, ca.fmax(
-        -aircraft.vtail_max_lift_coefficient, aircraft.vtail_lift_slope * (alpha + tail_cosine * tail),
+        -aircraft.vtail_max_lift_coefficient, aircraft.vtail_lift_slope * (tail_flow + tail_cosine * tail),
     ))
     cd_tail = aircraft.vtail_drag_coeff + cl_tail**2 / (
         np.pi * aircraft.vtail_oswald_efficiency * aircraft.vtail_aspect_ratio
     )
-    q_tail_area = active * 0.5 * aircraft.air_density * speed_squared * aircraft.vtail_area
+    q_tail_area = (active * 0.5 * aircraft.air_density * speed_squared * aircraft.vtail_area
+                   * aircraft.vtail_dynamic_pressure_ratio)
     tail_lift = q_tail_area * cl_tail * tail_cosine
     tail_drag = q_tail_area * cd_tail
-    wing_z_body = -drag * ca.sin(alpha) - lift * ca.cos(alpha)
-    wing_moment = q_wing_area * aircraft.wing_mean_chord_m * (
-        aircraft.wing_pitch_moment_zero + aircraft.wing_pitch_moment_slope * alpha_eff
-    ) - aircraft.wing_aerodynamic_center_x_m * wing_z_body
-    moment = front_arm * front + rear_arm * rear + wing_moment - aircraft.vtail_arm_length * tail_lift
-    fx = (
-        front * ca.sin(tilt - pitch) - rear * ca.sin(pitch)
-        - drag * ca.cos(path_angle) - lift * ca.sin(path_angle)
-        - tail_drag * ca.cos(pitch) - tail_lift * ca.sin(pitch)
-    )
-    f_up = (
-        front * ca.cos(tilt - pitch) + rear * ca.cos(pitch)
-        - drag * ca.sin(path_angle) + lift * ca.cos(path_angle)
-        - tail_drag * ca.sin(pitch) + tail_lift * ca.cos(pitch)
-    )
+    tail_x = -tail_drag * ca.cos(tail_flow) + tail_lift * ca.sin(tail_flow)
+    tail_z = -tail_drag * ca.sin(tail_flow) - tail_lift * ca.cos(tail_flow)
+    # Fuselage and other parasite drag along the relative wind, through the CG.
+    fuselage_drag = active * 0.5 * aircraft.air_density * speed_squared * aircraft.fuselage_drag_area_m2
+    fuselage_x = -fuselage_drag * u_body / speed
+    fuselage_z = -fuselage_drag * w_body / speed
+    wing_x_body, wing_z_body = wing["force_x"], wing["force_z"]
+    wing_moment = wing["moment_coefficient_term"] - aircraft.wing_aerodynamic_center_x_m * wing_z_body
+    tail_moment = aircraft.vtail_arm_length * tail_z
+
+    def earth_up(x_body, z_body):
+        return x_body * ca.sin(pitch) - z_body * ca.cos(pitch)
+
+    front_moment = front_arm * front + front_inplane_moment
+    rear_moment = rear_arm * rear + rear_inplane_moment
+    moment = front_moment + rear_moment + wing_moment + tail_moment
+    body_x = wing_x_body + fuselage_x + rotor_x + tail_x
+    body_z = wing_z_body + fuselage_z + rotor_z + tail_z
+    fx = front * ca.sin(tilt - pitch) - rear * ca.sin(pitch) + body_x * ca.cos(pitch) + body_z * ca.sin(pitch)
+    f_up = front * ca.cos(tilt - pitch) + rear * ca.cos(pitch) + earth_up(body_x, body_z)
+    wing_lift_up = earth_up(*wing["lift_body"])
+    wing_drag_up = earth_up(*wing["drag_body"])
     return ca.Function("longitudinal_loads", [state, control], [ca.vertcat(
         fx / aircraft.mass, f_up / aircraft.mass - aircraft.gravity, moment,
         alpha, alpha_eff, front, rear, front_arm - rear_arm * ca.cos(tilt), lift,
-        lift * ca.cos(path_angle), -drag * ca.sin(path_angle),
-        tail_lift * ca.cos(pitch) - tail_drag * ca.sin(pitch),
-        wing_moment, front_arm * front, rear_arm * rear, -aircraft.vtail_arm_length * tail_lift,
+        wing_lift_up, wing_drag_up,
+        earth_up(tail_x, tail_z),
+        wing_moment, front_moment, rear_moment, tail_moment,
     )])
 
 

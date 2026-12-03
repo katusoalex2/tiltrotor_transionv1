@@ -1,8 +1,7 @@
 {
-  "tests/test_aircraft_profile_excel.py": true,
-  "tests/test_aircraft_profile_preview.py": true,
-  "tests/test_dashboard_axis_labels.py": true,
-  "tests/test_simulation_report.py": true,
-  "tests/test_transition_dynamics.py::test_longitudinal_optimizer_solves_stall_bounded_transition": true,
-  "tests/test_dashboard_transition_analyses.py": true
+  "tests/test_transition_dynamics.py::test_longitudinal_optimizer_lift_grows_with_speed_and_angle_of_attack": true,
+  "tests/test_transition_dynamics.py::test_longitudinal_optimizer_rejects_pitch_untrimmable_reference_transition": true,
+  "tests/test_transition_dynamics.py::test_optimizer_rotor_pitch_moment_matches_configured_rotor_geometry": true,
+  "tests/test_transition_dynamics.py::test_wing_lift_and_thrust_sensitivity_sweep_returns_envelopes": true,
+  "tests/test_transition_dynamics.py::test_rear_thrust_sensitivity_sweep_crosses_full_tilt_support_threshold": true
 }

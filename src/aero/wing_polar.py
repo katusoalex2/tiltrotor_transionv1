@@ -23,8 +23,14 @@ def wing_lift_drag_coefficients(
     cd_zero: float,
     aspect_ratio: float,
     oswald_efficiency: float,
+    cd_90: float | None = None,
 ):
-    """Return CL and CD using a linear pre-stall curve and cosine-squared decay."""
+    """Return CL and CD using a linear pre-stall curve and cosine-squared decay.
+
+    With ``cd_90`` (flat-plate drag coefficient broadside to the flow), post-stall
+    drag rises as ``cd_90 * (sin^2(alpha) - sin^2(stall))`` on top of the attached
+    polar, so it is continuous at stall and reaches about ``cd_90`` at 90 degrees.
+    """
     symbolic = isinstance(alpha_rad, (ca.SX, ca.MX, ca.DM))
     if symbolic:
         abs_alpha = ca.fabs(alpha_rad)
@@ -47,4 +53,8 @@ def wing_lift_drag_coefficients(
     cd = cd_zero + cl**2 / (
         np.pi * oswald_efficiency * aspect_ratio
     )
+    if cd_90 is not None:
+        sine = ca.sin if symbolic else np.sin
+        separated = cd_90 * (sine(alpha_rad) ** 2 - np.sin(stall_angle_rad) ** 2)
+        cd = cd + choose(abs_alpha < stall_angle_rad, 0.0, separated)
     return cl, cd

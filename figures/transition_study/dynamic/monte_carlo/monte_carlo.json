@@ -1,0 +1,526 @@
+{
+ "trials_per_level": 100,
+ "cruise_mps": 25.0,
+ "pre_roll_s": 5.0,
+ "ranges": {
+  "mass_factor": [
+   0.9,
+   1.1
+  ],
+  "cg_forward_m": [
+   -0.03,
+   0.03
+  ],
+  "inertia_factor": [
+   0.8,
+   1.5
+  ],
+  "thrust_factor": [
+   0.9,
+   1.1
+  ],
+  "lift_slope_factor": [
+   0.9,
+   1.1
+  ],
+  "stall_shift_deg": [
+   -2.0,
+   2.0
+  ],
+  "wing_drag_factor": [
+   0.8,
+   1.2
+  ],
+  "download_cd90": [
+   0.8,
+   1.6
+  ],
+  "downwash_factor": [
+   0.5,
+   1.3
+  ],
+  "tail_pressure_ratio": [
+   0.85,
+   0.95
+  ],
+  "fuselage_diameter_factor": [
+   0.9,
+   1.1
+  ]
+ },
+ "pass_criteria": {
+  "pitch_limit_deg": 25.0,
+  "height_limit_m": 3.0,
+  "stall": "angle of attack above the stall angle for more than 0.5 s at or above the stall-check speed (transition_study.stall_check_speed)",
+  "stall_dwell_s": 0.5,
+  "lost_control_pitch_deg": 60.0,
+  "lost_control_height_m": 20.0
+ },
+ "turbulence": {
+  "light": {
+   "sigma_u_mps": 1.064881436101872,
+   "sigma_w_mps": 0.7716660000000001,
+   "length_u_m": 262.7941371659983,
+   "length_w_m": 100.0
+  },
+  "moderate": {
+   "sigma_u_mps": 2.129762872203744,
+   "sigma_w_mps": 1.5433320000000001,
+   "length_u_m": 262.7941371659983,
+   "length_w_m": 100.0
+  }
+ },
+ "groups": {
+  "forward_calm": {
+   "trials": 100,
+   "passed": 99,
+   "pass_rate": 0.99,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 80,
+   "hover_capable_pass_rate": 1.0,
+   "lost_control": 1,
+   "lost_control_without_usable_hover": 1,
+   "failed_without_usable_hover": 1,
+   "failure_reasons": {
+    "lost control": 1
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    6.313551159008245,
+    7.631332298108068,
+    7.9168822895103075
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.5007557105054588,
+    0.9451691391837442,
+    1.1936599564109258
+   ],
+   "transition_time_s_p5_p50_p95": [
+    29.589000000000002,
+    29.770000000000003,
+    30.112
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "stall_shift_deg",
+      0.5452319109461966
+     ],
+     [
+      "cg_forward_m",
+      0.525578231292517
+     ],
+     [
+      "download_cd90",
+      -0.4408163265306122
+     ],
+     [
+      "mass_factor",
+      0.13479282622139765
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      0.42961038961038955
+     ],
+     [
+      "tail_pressure_ratio",
+      -0.42252319109461967
+     ],
+     [
+      "thrust_factor",
+      0.38613481756338897
+     ],
+     [
+      "lift_slope_factor",
+      -0.21773654916512059
+     ]
+    ]
+   }
+  },
+  "forward_light": {
+   "trials": 100,
+   "passed": 94,
+   "pass_rate": 0.94,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 77,
+   "hover_capable_pass_rate": 0.9625,
+   "lost_control": 2,
+   "lost_control_without_usable_hover": 2,
+   "failed_without_usable_hover": 3,
+   "failure_reasons": {
+    "height": 1,
+    "lost control": 2,
+    "not completed": 3
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    8.352225559987918,
+    13.787814780873989,
+    15.535414362307893
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.1499999999999968
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.8108243496225356,
+    1.5354785328334486,
+    5.760602648695524
+   ],
+   "transition_time_s_p5_p50_p95": [
+    29.963500000000003,
+    31.93,
+    34.763999999999996
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "mass_factor",
+      0.22431128027593417
+     ],
+     [
+      "thrust_factor",
+      -0.18186281072879007
+     ],
+     [
+      "downwash_factor",
+      0.17363834005954767
+     ],
+     [
+      "fuselage_diameter_factor",
+      -0.16259587246332458
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "tail_pressure_ratio",
+      -0.32999254059636973
+     ],
+     [
+      "lift_slope_factor",
+      -0.27980414283801613
+     ],
+     [
+      "thrust_factor",
+      0.19433340346447855
+     ],
+     [
+      "fuselage_diameter_factor",
+      0.17158541017156625
+     ]
+    ]
+   }
+  },
+  "forward_moderate": {
+   "trials": 100,
+   "passed": 58,
+   "pass_rate": 0.58,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 51,
+   "hover_capable_pass_rate": 0.6375,
+   "lost_control": 11,
+   "lost_control_without_usable_hover": 7,
+   "failed_without_usable_hover": 13,
+   "failure_reasons": {
+    "height": 12,
+    "lost control": 11,
+    "not completed": 21,
+    "pitch": 3,
+    "stall": 4
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    11.240913188931646,
+    22.73582281201924,
+    41.548838327532046
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.44799999999999,
+    2.8499999999999392
+   ],
+   "max_height_error_m_p50_p95_max": [
+    1.4578761402099332,
+    8.728242743420157,
+    18.812650069768694
+   ],
+   "transition_time_s_p5_p50_p95": [
+    30.364000000000004,
+    32.93,
+    36.106
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "downwash_factor",
+      0.25803541028260135
+     ],
+     [
+      "mass_factor",
+      0.2508512087163773
+     ],
+     [
+      "thrust_factor",
+      -0.17080354102826015
+     ],
+     [
+      "cg_forward_m",
+      -0.14220292815798435
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "inertia_factor",
+      -0.2130405175348996
+     ],
+     [
+      "tail_pressure_ratio",
+      -0.18510384746339806
+     ],
+     [
+      "fuselage_diameter_factor",
+      0.1552434456928839
+     ],
+     [
+      "lift_slope_factor",
+      -0.1394620360912496
+     ]
+    ]
+   }
+  },
+  "back_calm": {
+   "trials": 100,
+   "passed": 99,
+   "pass_rate": 0.99,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 80,
+   "hover_capable_pass_rate": 1.0,
+   "lost_control": 0,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 1,
+   "failure_reasons": {
+    "not completed": 1
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    8.750650610920978,
+    9.220524482854222,
+    9.451444259319693
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.5235301566014101,
+    1.2206361793842857,
+    1.9476143534950126
+   ],
+   "transition_time_s_p5_p50_p95": [
+    34.65,
+    34.894999999999996,
+    35.28
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "stall_shift_deg",
+      0.47596759675967587
+     ],
+     [
+      "wing_drag_factor",
+      -0.39918391839183914
+     ],
+     [
+      "download_cd90",
+      -0.32968496849684964
+     ],
+     [
+      "lift_slope_factor",
+      0.313075307530753
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "cg_forward_m",
+      0.2416561656165616
+     ],
+     [
+      "lift_slope_factor",
+      0.15197119711971196
+     ],
+     [
+      "tail_pressure_ratio",
+      -0.13804980498049801
+     ],
+     [
+      "stall_shift_deg",
+      0.10918691869186918
+     ]
+    ]
+   }
+  },
+  "back_light": {
+   "trials": 100,
+   "passed": 87,
+   "pass_rate": 0.87,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 74,
+   "hover_capable_pass_rate": 0.925,
+   "lost_control": 1,
+   "lost_control_without_usable_hover": 1,
+   "failed_without_usable_hover": 7,
+   "failure_reasons": {
+    "height": 7,
+    "lost control": 1,
+    "pitch": 1,
+    "stall": 7
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    12.293296606512833,
+    17.206638494016676,
+    22.76511715125847
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.8629999999999791,
+    3.5999999999999233
+   ],
+   "max_height_error_m_p50_p95_max": [
+    1.235418314411902,
+    3.5470193080121666,
+    13.601870253165444
+   ],
+   "transition_time_s_p5_p50_p95": [
+    34.248,
+    34.83,
+    35.382000000000005
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "cg_forward_m",
+      -0.19196042053184909
+     ],
+     [
+      "thrust_factor",
+      0.17246753246753244
+     ],
+     [
+      "mass_factor",
+      0.1053308596165739
+     ],
+     [
+      "fuselage_diameter_factor",
+      -0.09022881880024737
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "download_cd90",
+      0.15867656153370438
+     ],
+     [
+      "mass_factor",
+      0.1329004329004329
+     ],
+     [
+      "downwash_factor",
+      0.1248855905998763
+     ],
+     [
+      "lift_slope_factor",
+      0.11653679653679654
+     ]
+    ]
+   }
+  },
+  "back_moderate": {
+   "trials": 100,
+   "passed": 47,
+   "pass_rate": 0.47,
+   "hover_capable_trials": 80,
+   "hover_capable_passed": 42,
+   "hover_capable_pass_rate": 0.525,
+   "lost_control": 1,
+   "lost_control_without_usable_hover": 1,
+   "failed_without_usable_hover": 15,
+   "failure_reasons": {
+    "height": 48,
+    "lost control": 1,
+    "not completed": 6,
+    "pitch": 11,
+    "stall": 28
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    16.408222981650248,
+    24.931433790102368,
+    37.618267002707405
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.06999999999999851,
+    2.856999999999929,
+    9.949999999999788
+   ],
+   "max_height_error_m_p50_p95_max": [
+    2.985594222935532,
+    15.051445487282393,
+    18.30695341693786
+   ],
+   "transition_time_s_p5_p50_p95": [
+    34.108,
+    34.99,
+    39.712
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "cg_forward_m",
+      -0.35689548546691396
+     ],
+     [
+      "stall_shift_deg",
+      -0.18319109461966607
+     ],
+     [
+      "thrust_factor",
+      0.13285095856524426
+     ],
+     [
+      "mass_factor",
+      0.12322820037105751
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "stall_shift_deg",
+      -0.22196660482374767
+     ],
+     [
+      "cg_forward_m",
+      -0.19328385899814468
+     ],
+     [
+      "lift_slope_factor",
+      0.16959802102659244
+     ],
+     [
+      "mass_factor",
+      0.14774273345701916
+     ]
+    ]
+   }
+  }
+ }
+}

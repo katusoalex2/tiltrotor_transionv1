@@ -323,12 +323,32 @@ def solve_longitudinal_trim(
     max_rotor_omega: float | None = None,
     max_rear_rotor_omega: float | None = None,
     initial_guess: tuple[float, float, float, float] | None = None,
+    pitch_limit_rad: float | None = None,
+    tail_preference_weight: float = 0.0,
+    flight_path_angle_rad: float = 0.0,
+    pitch_bounds_rad: tuple[float, float] | None = None,
+    acceleration_mps2: float = 0.0,
 ) -> dict[str, float | bool | np.ndarray | str]:
-    """Solve steady, level longitudinal force and pitch-moment balance.
+    """Solve steady longitudinal force and pitch-moment balance (level, climbing or descending).
 
     The solver varies pitch, front and rear pair speeds, and symmetric V-tail
-    deflection. Trim feasibility is determined by the normalized force and moment
+    deflection. Four controls and three balance equations leave a one-parameter
+    family of trims; with ``tail_preference_weight`` > 0 a lightly weighted extra
+    residual selects the member with the V-tail closest to neutral (rotors carry
+    the trim moment, full tail travel stays available). Feasibility is always
+    judged on the three balance residuals only. Trim feasibility is determined by the normalized force and moment
     residuals; solver convergence is reported separately.
+
+    The flight path is inclined by ``flight_path_angle_rad`` (positive = climb),
+    so the angle of attack is pitch minus that angle. Pitch is bounded by
+    +/- ``pitch_limit_rad`` unless explicit ``pitch_bounds_rad`` (low, high) are
+    given. ``alpha_deg`` in the result is the body pitch angle (it equals the
+    angle of attack only in level flight).
+
+    With ``acceleration_mps2`` the balance is quasi-steady instead: the forces
+    give that acceleration along the flight path (positive = speeding up) while
+    the pitch moment stays balanced and the pitch rate is zero. The loads are
+    those of the instantaneous state.
     """
     if dynamics.aero is None:
         raise ValueError("longitudinal trim requires an aerodynamic model")
@@ -351,19 +371,38 @@ def solve_longitudinal_trim(
     rear_limit = omega_limit if max_rear_rotor_omega is None else float(max_rear_rotor_omega)
     if not np.isfinite(rear_limit) or not 0.0 < rear_limit <= rotor.max_omega:
         raise ValueError("rear trim motor speed limit must be positive and within the rotor model limit")
-    lower = np.array([-aero.stall_angle, 0.0, 0.0, -tail_limit_rad])
-    upper = np.array([aero.stall_angle, omega_limit, rear_limit, tail_limit_rad])
+    # Body pitch is bounded by the attitude limit. Without one, the wing stall
+    # angle is used (previous behaviour); wing stall itself is in the polar.
+    if pitch_bounds_rad is None:
+        pitch_limit = aero.stall_angle if pitch_limit_rad is None else float(pitch_limit_rad)
+        if not 0.0 < pitch_limit < np.pi / 2:
+            raise ValueError("pitch limit must be between 0 and 90 degrees")
+        pitch_low, pitch_high = -pitch_limit, pitch_limit
+    else:
+        pitch_low, pitch_high = (float(bound) for bound in pitch_bounds_rad)
+        if not -np.pi / 2 < pitch_low < pitch_high < np.pi / 2:
+            raise ValueError("pitch bounds must be increasing and within +/-90 degrees")
+    path_angle = float(flight_path_angle_rad)
+    if not abs(path_angle) < np.pi / 4:
+        raise ValueError("flight path angle must be within +/-45 degrees")
+    lower = np.array([pitch_low, 0.0, 0.0, -tail_limit_rad])
+    upper = np.array([pitch_high, omega_limit, rear_limit, tail_limit_rad])
     initial = np.array([0.0, hover_omega, hover_omega, 0.0] if initial_guess is None else initial_guess)
     if initial.shape != (4,) or not np.all(np.isfinite(initial)):
         raise ValueError("initial trim guess must contain finite pitch, front/rear rad/s and tail radians")
     initial = np.clip(initial, lower, upper)
+    if not np.isfinite(acceleration_mps2):
+        raise ValueError("acceleration must be finite")
     wind_ned = np.zeros(3)
+    path_direction = np.array([np.cos(path_angle), 0.0, -np.sin(path_angle)])
+    velocity_ned = airspeed_mps * path_direction
+    target_acceleration = float(acceleration_mps2) * path_direction
 
     def evaluate(candidate: np.ndarray) -> tuple[np.ndarray, dict[str, np.ndarray]]:
         alpha, front_omega, rear_omega, tail_deflection = candidate
         state = AircraftState(
             pos=np.array([0.0, 0.0, -100.0]),
-            vel=np.array([airspeed_mps, 0.0, 0.0]),
+            vel=velocity_ned.copy(),
             att=np.array([0.0, alpha, 0.0]),
             tilt=float(tilt_rad),
         )
@@ -381,18 +420,27 @@ def solve_longitudinal_trim(
         )
         diagnostic = dynamics.last_diagnostics
         residual = np.array([
-            diagnostic["acceleration_ned"][0] / dynamics.gravity,
-            diagnostic["acceleration_ned"][2] / dynamics.gravity,
+            (diagnostic["acceleration_ned"][0] - target_acceleration[0]) / dynamics.gravity,
+            (diagnostic["acceleration_ned"][2] - target_acceleration[2]) / dynamics.gravity,
             diagnostic["moment_body"][1] / (dynamics.mass * dynamics.gravity * chord),
         ])
         return residual, diagnostic
 
+    if tail_preference_weight < 0.0:
+        raise ValueError("tail preference weight cannot be negative")
+
+    def residuals(candidate: np.ndarray) -> np.ndarray:
+        balance = evaluate(candidate)[0]
+        if tail_preference_weight > 0.0:
+            return np.append(balance, tail_preference_weight * candidate[3] / tail_limit_rad)
+        return balance
+
     result = least_squares(
-        lambda candidate: evaluate(candidate)[0],
+        residuals,
         initial,
         bounds=(lower, upper),
         x_scale=np.array([
-            max(float(aero.stall_angle), 1e-3),
+            max((pitch_high - pitch_low) / 2.0, 1e-3),
             max(float(hover_omega), 1.0),
             max(float(hover_omega), 1.0),
             max(float(tail_limit_rad), 1e-3),
@@ -407,6 +455,10 @@ def solve_longitudinal_trim(
 
     return {
         "alpha_deg": float(np.rad2deg(result.x[0])),
+        "pitch_deg": float(np.rad2deg(result.x[0])),
+        "angle_of_attack_deg": float(np.rad2deg(result.x[0] - path_angle)),
+        "flight_path_angle_deg": float(np.rad2deg(path_angle)),
+        "acceleration_mps2": float(acceleration_mps2),
         "motor_rpm": float(np.mean(result.x[1:3]) * 60.0 / (2.0 * np.pi)),
         "front_motor_rpm": float(result.x[1] * 60.0 / (2.0 * np.pi)),
         "rear_motor_rpm": float(result.x[2] * 60.0 / (2.0 * np.pi)),

@@ -13,6 +13,7 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from src.configuration.aircraft_parameters import load_aircraft_parameters
+from src.aero.vtail import wing_downwash_rad
 from src.aero.wing_polar import wing_lift_drag_coefficients
 from src.dynamics.transition import assess_rotor_electrical_point
 from src.dynamics.nacelle import tilt_deg_from_deflection_rad
@@ -156,8 +157,15 @@ def longitudinal_dynamics(
     )
     lift = dynamic_pressure * WING_AREA_M2 * lift_coefficient
     drag = dynamic_pressure * WING_AREA_M2 * drag_coefficient
+    # V-tail in the wing wake, as in the rigid-body model: downwash turns the local
+    # flow down, the wake lowers the dynamic pressure, and the tail forces act
+    # normal to and along that local flow.
+    tail_flow = alpha_rad - wing_downwash_rad(
+        lift, speed_squared, rho=RHO_KG_M3, wingspan=AIRCRAFT.wingspan,
+        factor=AIRCRAFT.vtail_downwash_factor, symbolic=True,
+    )
     tail_alpha = (
-        alpha_rad
+        tail_flow
         + vtail_deflection_rad
         * np.cos(np.deg2rad(AIRCRAFT.vtail_dihedral_deg))
     )
@@ -177,14 +185,18 @@ def longitudinal_dynamics(
         )
     )
     tail_active = ca.if_else(airspeed >= 0.5, 1.0, 0.0)
+    tail_dynamic_pressure = dynamic_pressure * AIRCRAFT.vtail_dynamic_pressure_ratio
     tail_lift = (
-        tail_active * dynamic_pressure * AIRCRAFT.vtail_area
+        tail_active * tail_dynamic_pressure * AIRCRAFT.vtail_area
         * tail_lift_coefficient
     )
     tail_drag = (
-        tail_active * dynamic_pressure * AIRCRAFT.vtail_area
+        tail_active * tail_dynamic_pressure * AIRCRAFT.vtail_area
         * tail_drag_coefficient
     )
+    tail_vertical_lift = tail_lift * np.cos(np.deg2rad(AIRCRAFT.vtail_dihedral_deg))
+    tail_x_body = -tail_drag * ca.cos(tail_flow) + tail_vertical_lift * ca.sin(tail_flow)
+    tail_z_body = -tail_drag * ca.sin(tail_flow) - tail_vertical_lift * ca.cos(tail_flow)
 
     flight_path_angle = ca.atan2(vz, ca.sqrt(vx**2 + 1e-8))
     pitch = flight_path_angle + alpha_rad
@@ -193,13 +205,13 @@ def longitudinal_dynamics(
     aero_force_x_body = -drag * ca.cos(alpha_rad) + lift * ca.sin(alpha_rad)
     aero_force_z_body = -drag * ca.sin(alpha_rad) - lift * ca.cos(alpha_rad)
     force_x_body = (
-        tilting_pair_thrust * ca.sin(tilt) + aero_force_x_body - tail_drag
+        tilting_pair_thrust * ca.sin(tilt) + aero_force_x_body + tail_x_body
     )
     force_z_body = (
         -tilting_pair_thrust * ca.cos(tilt)
         - fixed_pair_thrust
         + aero_force_z_body
-        - tail_lift * np.cos(np.deg2rad(AIRCRAFT.vtail_dihedral_deg))
+        + tail_z_body
     )
 
     force_x_ned = (
@@ -210,12 +222,7 @@ def longitudinal_dynamics(
     )
     acceleration_x = force_x_ned / MASS_KG
     acceleration_up = -force_z_ned / MASS_KG - GRAVITY_MPS2
-    tail_lift_vertical = (
-        tail_lift
-        * np.cos(np.deg2rad(AIRCRAFT.vtail_dihedral_deg))
-        * ca.cos(pitch)
-    )
-    tail_drag_vertical = -tail_drag * ca.sin(pitch)
+    tail_vertical_force_up = tail_x_body * ca.sin(pitch) - tail_z_body * ca.cos(pitch)
     wing_lift_vertical = lift * ca.cos(flight_path_angle)
     wing_drag_vertical = -drag * ca.sin(flight_path_angle)
     front_vertical_thrust = tilting_pair_thrust * ca.cos(tilt - pitch)
@@ -232,11 +239,7 @@ def longitudinal_dynamics(
         * (AIRCRAFT.wing_pitch_moment_zero
            + AIRCRAFT.wing_pitch_moment_slope * alpha_rad)
     )
-    vtail_pitch_moment = (
-        -AIRCRAFT.vtail_arm_length
-        * tail_lift
-        * np.cos(np.deg2rad(AIRCRAFT.vtail_dihedral_deg))
-    )
+    vtail_pitch_moment = AIRCRAFT.vtail_arm_length * tail_z_body
     rotor_pitch_moment = 0.0
     pivot_x, pivot_z = AIRCRAFT.tilt_pivot_xz_m
     for x, _y, _z, is_tilting in AIRCRAFT.motor_positions:
@@ -259,7 +262,7 @@ def longitudinal_dynamics(
         "drag": drag,
         "tail_lift_n": tail_lift,
         "tail_drag_n": tail_drag,
-        "tail_vertical_force_n": tail_lift_vertical + tail_drag_vertical,
+        "tail_vertical_force_n": tail_vertical_force_up,
         "force_x_body": force_x_body,
         "force_z_body": force_z_body,
         "force_x_ned": force_x_ned,

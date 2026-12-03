@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import numpy as np
 
@@ -71,15 +71,18 @@ class TiltrotorDynamics:
             direction = np.array([np.sin(tilt), 0.0, -np.cos(tilt)])
             if air_velocity_body is None:
                 thrust = self.rotor.compute_thrust(float(omega), height_above_ground)
-            else:
-                thrust = self.rotor.compute_thrust(
-                    float(omega), height_above_ground,
-                    axial_inflow_mps=float(air_velocity_body @ direction),
-                )
-            return thrust * direction, thrust
+                return thrust * direction, thrust
+            thrust = self.rotor.compute_thrust(
+                float(omega), height_above_ground,
+                axial_inflow_mps=float(air_velocity_body @ direction),
+            )
+            # Thrust along the rotor axis plus the in-plane (H) force in edgewise flow.
+            inplane = self.rotor.inplane_force(float(omega), thrust, air_velocity_body, direction)
+            return thrust * direction + inplane, thrust
 
         if rotor_cmds.size == 1:
             force_body, thrust = rotor_load(rotor_cmds[0], tilt_cmd)
+            self.last_pair_thrust = [float(thrust) / 2.0, float(thrust) / 2.0]
             return force_body, np.zeros(3, dtype=float), float(thrust)
 
         default_positions = [
@@ -101,6 +104,7 @@ class TiltrotorDynamics:
         force_body = np.zeros(3, dtype=float)
         moment_body = np.zeros(3, dtype=float)
         total_thrust = 0.0
+        self.last_pair_thrust = [0.0, 0.0]  # front (tilting) and rear (fixed) rotor totals
         pivot = self.tilt_pivot_xz
         if pivot is None:
             pivot = getattr(self.mass_props, "tilt_pivot_xz", (0.1, 0.0))
@@ -117,6 +121,7 @@ class TiltrotorDynamics:
             force_body += rotor_force
             moment_body += np.cross(np.array([x, y, z]), rotor_force)
             total_thrust += thrust
+            self.last_pair_thrust[0 if tilts else 1] += thrust
 
         return force_body, moment_body, total_thrust
 
@@ -152,13 +157,18 @@ class TiltrotorDynamics:
         )
 
         if self.aero is not None:
-            aero_force, aero_moment, V_T, alpha, beta = self.aero.compute_forces_and_moments(state.vel, wind_earth, state.att, total_thrust, tilt_cmd)
+            aero_force, aero_moment, V_T, alpha, beta = self.aero.compute_forces_and_moments(
+                state.vel, wind_earth, state.att, total_thrust, tilt_cmd,
+                front_pair_thrust=self.last_pair_thrust[0], rear_pair_thrust=self.last_pair_thrust[1],
+            )
             tail_force, tail_moment = self.aero.compute_tail_forces(
                 state.vel,
                 wind_earth,
                 state.att,
                 delta_left,
                 delta_right,
+                wing_lift_n=float(self.aero.last_wing["lift"]),
+                pitch_rate=float(np.asarray(state.omega, dtype=float)[1]),
             )
             wing_force_wind = rotation_body_to_wind(alpha, beta) @ aero_force
             new_state.lift = float(-wing_force_wind[2])

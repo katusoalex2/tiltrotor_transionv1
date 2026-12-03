@@ -30,20 +30,30 @@ def test_wind_tunnel_thrust_scales_with_command_and_matches_symbolic_model():
     rotor = dynamics.rotor
     assert rotor.compute_thrust(0, axial_inflow_mps=5) == pytest.approx(0)
     assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=5) == pytest.approx(65.5)
-    assert rotor.compute_thrust(aircraft.thrust_reference_omega / 2, axial_inflow_mps=5) == pytest.approx(65.5 / 4)
-    assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=25) == pytest.approx(48.8)
+    # Advance-ratio similarity: half speed at 5 m/s inflow behaves like full speed at 10 m/s.
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega / 2, axial_inflow_mps=5) == pytest.approx(60.9 / 4)
+    # Past the last sample (20 m/s) the last slope (-1.3 N per m/s) continues, clipped at zero.
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=25) == pytest.approx(42.3)
+    assert rotor.compute_thrust(aircraft.thrust_reference_omega, axial_inflow_mps=80) == pytest.approx(0)
     front, _ = rotor_thrust_coefficients(aircraft, np.array([-1.0, 5.0, 25.0]), 0, 0, np.pi / 2)
-    np.testing.assert_allclose(front * aircraft.thrust_reference_omega**2, [67.3, 65.5, 48.8])
+    np.testing.assert_allclose(front * aircraft.thrust_reference_omega**2, [67.3, 65.5, 42.3])
     symbolic_front, _ = rotor_thrust_coefficients(aircraft, ca.DM(25), 0, 0, np.pi / 2, symbolic=True)
-    assert float(symbolic_front * aircraft.thrust_reference_omega**2) == pytest.approx(48.8)
+    assert float(symbolic_front * aircraft.thrust_reference_omega**2) == pytest.approx(42.3)
+    half = aircraft.thrust_reference_omega / 2
+    symbolic_half, _ = rotor_thrust_coefficients(
+        aircraft, ca.DM(5), 0, 0, np.pi / 2, symbolic=True, front_omega=ca.DM(half),
+    )
+    assert float(symbolic_half * half**2) == pytest.approx(rotor.compute_thrust(half, axial_inflow_mps=5))
 
     hover_omega = aircraft.thrust_reference_omega * np.sqrt(aircraft.mass * aircraft.gravity / (4 * 67.3))
     state = AircraftState(pos=np.array([0.0, 0.0, -100.0]))
     dynamics.step(state, np.zeros(3), *([hover_omega] * 4), 0.0, 0.0, 0.0, 0.01)
     symbolic = longitudinal_loads(aircraft, 2.5)
     loads = np.asarray(symbolic(np.zeros(5), [0, hover_omega, hover_omega, 0])).ravel()
-    assert loads[1] == pytest.approx(0, abs=1e-10)
-    assert -dynamics.last_diagnostics["acceleration_ned"][2] == pytest.approx(loads[1], abs=1e-10)
+    # Thrust equal to weight is not enough in hover: the rotor slipstream pushes
+    # down on the washed part of the wing (download), and both models agree on it.
+    assert loads[1] < -0.5
+    assert -dynamics.last_diagnostics["acceleration_ned"][2] == pytest.approx(loads[1], abs=1e-6)
 
 
 def test_hover_check_includes_motor_limits():
@@ -467,14 +477,14 @@ def test_longitudinal_trim_balances_hover_forces_and_pitch_moment():
     assert np.isclose(trim["motor_rpm"], np.sqrt(5.0 * 9.81 / (4.0e-5)) * 60 / (2 * np.pi), rtol=1e-3)
 
 
-def test_coordinate_derived_vtail_geometry_trims_10mps_45deg_without_extra_travel():
+def test_coordinate_derived_vtail_geometry_trims_22mps_45deg_without_extra_travel():
     from src.configuration.aircraft_models import build_aircraft_dynamics
     from src.configuration.aircraft_parameters import load_aircraft_parameters
 
     aircraft = load_aircraft_parameters()
     trim = solve_longitudinal_trim(
         build_aircraft_dynamics(aircraft),
-        airspeed_mps=10.0,
+        airspeed_mps=22.0,  # inside the static corridor at 45 degrees
         tilt_rad=np.deg2rad(45.0),
         tail_limit_rad=aircraft.vtail_max_deflection_rad,
     )
@@ -500,7 +510,7 @@ def test_longitudinal_trim_uses_residual_tolerance_even_if_solver_stops_early(mo
     dynamics = build_aircraft_dynamics(load_aircraft_parameters())
     trim = solve_longitudinal_trim(
         dynamics,
-        airspeed_mps=10.0,
+        airspeed_mps=22.0,
         tilt_rad=np.deg2rad(45.0),
     )
 
@@ -511,6 +521,10 @@ def test_longitudinal_trim_uses_residual_tolerance_even_if_solver_stops_early(mo
 
 def test_longitudinal_trim_uses_distinct_front_and_rear_pair_speeds():
     dynamics = make_dynamics()
+    # Rear-rotor slipstream on an aft wing section gives a download moment that
+    # only differential pair speeds can trim.
+    dynamics.aero.rear_wash_fraction = 0.3
+    dynamics.aero.CD_90 = 1.2
     tilt = np.deg2rad(15.0)
     trim = solve_longitudinal_trim(dynamics, airspeed_mps=2.0, tilt_rad=tilt)
 

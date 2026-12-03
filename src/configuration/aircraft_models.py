@@ -3,6 +3,7 @@
 import numpy as np
 
 from src.aero.aerodynamics import AeroModel
+from src.aero.slipstream import wing_slipstream_fractions
 from src.aero.vtail import VtailModel
 from src.configuration.aircraft_parameters import AircraftParameters
 from src.control.cascade import CascadeController
@@ -16,6 +17,10 @@ def build_aircraft_dynamics(aircraft: AircraftParameters, *, low_speed_full_load
         prop_mass_kg=aircraft.prop_mass_kg, prop_radius_m=aircraft.prop_diameter_m / 2,
         wind_tunnel_thrust=aircraft.wind_tunnel_thrust, reference_omega=aircraft.thrust_reference_omega,
     )
+    rotor.solidity = aircraft.prop_solidity
+    rotor.blade_drag_coeff = aircraft.prop_blade_drag_coeff
+    rotor.mean_blade_pitch_rad = aircraft.prop_mean_blade_pitch_rad
+    rotor.air_density = aircraft.air_density
     tail = VtailModel(
         aircraft.vtail_area, aircraft.vtail_arm_length,
         dihedral_deg=aircraft.vtail_dihedral_deg, rho=aircraft.air_density,
@@ -25,6 +30,7 @@ def build_aircraft_dynamics(aircraft: AircraftParameters, *, low_speed_full_load
     tail.AR_tail = aircraft.vtail_aspect_ratio
     tail.oswald_efficiency = aircraft.vtail_oswald_efficiency
     tail.max_lift_coefficient = aircraft.vtail_max_lift_coefficient
+    tail.dynamic_pressure_ratio = aircraft.vtail_dynamic_pressure_ratio
     aero = AeroModel(
         aircraft.wing_area, tail, rho=aircraft.air_density,
         num_rotors=len(aircraft.motor_positions), prop_diameter_m=aircraft.prop_diameter_m,
@@ -40,6 +46,11 @@ def build_aircraft_dynamics(aircraft: AircraftParameters, *, low_speed_full_load
     aero.x_ac = aircraft.wing_aerodynamic_center_x_m
     aero.Cm_0 = aircraft.wing_pitch_moment_zero
     aero.Cm_alpha = aircraft.wing_pitch_moment_slope
+    aero.CD_90 = aircraft.wing_drag_coeff_90
+    aero.fuselage_drag_area = aircraft.fuselage_drag_area_m2
+    aero.front_wash_fraction, aero.rear_wash_fraction = wing_slipstream_fractions(aircraft)
+    aero.wingspan = aircraft.wingspan
+    aero.downwash_factor = aircraft.vtail_downwash_factor
     return TiltrotorDynamics(
         aircraft.mass, rotor, aero=aero,
         inertia=np.array([aircraft.inertia_xx, aircraft.inertia_yy, aircraft.inertia_zz]),
