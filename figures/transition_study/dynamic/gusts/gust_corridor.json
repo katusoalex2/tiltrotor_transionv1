@@ -91,6 +91,13 @@
    "not_recovered": 12,
    "pitch": 4,
    "stall": 13
+  },
+  "pitch_rate_at_max_gust_deg_s": {
+   "amplitude_mps": 5.0,
+   "cells_passing": 234,
+   "median": 25.50864468439041,
+   "p95": 49.222294242729426,
+   "max": 62.576708071665465
   }
  }
 }

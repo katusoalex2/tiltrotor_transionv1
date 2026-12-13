@@ -37,6 +37,8 @@ Outputs in figures/transition_study/dynamic/transitions/:
     transitions_corridor.png   every run drawn over the static corridor
     transitions_forward.png    time histories of the case 1 runs
     transitions_back.png       time histories of the case 2 runs
+    transitions_rates.png      pitch rate and pitch acceleration of every run (roll and yaw rates are zero
+                               by construction in this longitudinal, symmetric-flight model)
     transitions.csv            one row per run: completion, duration, peak values and margins
     transitions.json           settings and the same summary
     runs/<run>.csv             time history of each run (10 Hz)
@@ -171,6 +173,18 @@ def moving_average(values, samples):
     return np.convolve(values, window, mode="same") / np.convolve(np.ones(len(values)), window, mode="same")
 
 
+def pitch_rate_and_acceleration(log):
+    """Pitch rate (deg/s) and pitch acceleration (deg/s^2, its time derivative) along a run.
+
+    These are the only body rates of the longitudinal model: in symmetric flight the roll
+    and yaw rates are zero by construction.
+    """
+    rate = np.rad2deg(np.asarray(log["pitch_rate_rad_s"], dtype=float))
+    time = np.asarray(log["time_s"], dtype=float)
+    accel = np.gradient(rate, time) if len(rate) > 1 else np.zeros_like(rate)
+    return rate, accel
+
+
 def evaluate(run, setup, boundaries):
     """Completion, timing, peak excursions and margins of one run.
 
@@ -194,6 +208,7 @@ def evaluate(run, setup, boundaries):
     usable = inside_corridor(boundaries, "usable", speed, elevation)
     trimmable = inside_corridor(boundaries, "physical", speed, elevation)
     height_error = log["height_m"] - HEIGHT_M
+    pitch_rate, pitch_accel = pitch_rate_and_acceleration(log)
     row = {
         "run": run["name"], "case": 1 if forward else 2, "direction": run["direction"],
         "cruise_mps": run["cruise_mps"], "path_fraction": run["path_fraction"], "status": log["status"],
@@ -205,6 +220,8 @@ def evaluate(run, setup, boundaries):
         "max_speed_error_mps": float(np.max(np.abs(log["ref_speed_mps"] - log["forward_airspeed_mps"]))),
         "max_pitch_deg": float(np.rad2deg(np.max(log["pitch_rad"]))),
         "min_pitch_deg": float(np.rad2deg(np.min(log["pitch_rad"]))),
+        "max_pitch_rate_deg_s": float(np.max(np.abs(pitch_rate))),
+        "max_pitch_accel_deg_s2": float(np.max(np.abs(pitch_accel))),
         "max_alpha_deg": stall["max_alpha_deg"],
         "stall_margin_deg": stall["stall_margin_deg"],
         "stall_time_s": stall["stall_time_s"],
@@ -228,7 +245,8 @@ def evaluate(run, setup, boundaries):
 
 def save_history(path, log, every=10):
     keys = ["time_s", "airspeed_mps", "forward_airspeed_mps", "ref_speed_mps", "ref_acceleration_mps2", "height_m",
-            "climb_rate_mps", "elevation_deg", "pitch_rad", "pitch_cmd_rad", "pitch_rate_rad_s", "alpha",
+            "climb_rate_mps", "elevation_deg", "pitch_rad", "pitch_cmd_rad", "pitch_rate_rad_s", "pitch_accel_cmd",
+            "alpha",
             "front_omega", "rear_omega", "vtail_rad", "front_pair_thrust_n", "rear_pair_thrust_n", "wing_lift_n",
             "accel_x_cmd", "accel_z_cmd", "saturated"]
     with path.open("w", newline="", encoding="utf-8") as stream:
@@ -272,6 +290,7 @@ def run_all():
     plot_corridor(runs, boundaries)
     for direction in ("forward", "back"):
         plot_histories([run for run in runs if run["direction"] == direction], direction, setup)
+    plot_rates(runs)
     return summary
 
 
@@ -369,25 +388,70 @@ def plot_histories(runs, direction, setup):
         plt.close(fig)
 
 
+def plot_rates(runs):
+    """Pitch rate and pitch acceleration of every run: against time and against airspeed."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    from scripts.corridor_plots import INK, INK_SECONDARY, _style
+    from scripts.study_plots import DASHED, save_figure
+
+    columns = [("forward", "Case 1 · hover → cruise"), ("back", "Case 2 · cruise → hover")]
+    with plt.rc_context(_style()):
+        fig, axes = plt.subplots(3, 2, figsize=(13, 10.5), constrained_layout=True)
+        for column, (direction, name) in enumerate(columns):
+            group = [run for run in runs if run["direction"] == direction]
+            for run in group:
+                log, color = run["log"], RUN_COLORS[run["cruise_mps"]]
+                rate, accel = pitch_rate_and_acceleration(log)
+                axes[0, column].plot(log["time_s"], rate, color=color, linewidth=1.6)
+                axes[1, column].plot(log["time_s"], accel, color=color, linewidth=1.6)
+                axes[2, column].plot(log["airspeed_mps"], rate, color=color, linewidth=1.6)
+            axes[0, column].set_title(f"{name} · pitch rate q (deg/s)", loc="left", fontsize=10)
+            axes[1, column].set_title(f"{name} · pitch acceleration dq/dt (deg/s²)", loc="left", fontsize=10)
+            axes[2, column].set_title(f"{name} · pitch rate against airspeed (deg/s)", loc="left", fontsize=10)
+            axes[0, column].set_xlabel("Time (s)")
+            axes[1, column].set_xlabel("Time (s)")
+            axes[2, column].set_xlabel("True airspeed (m/s)")
+            if direction == "back":
+                axes[2, column].invert_xaxis()   # read left to right in flight order (slowing down)
+        for axis in axes.ravel():
+            axis.axhline(0.0, color=INK_SECONDARY, linewidth=0.6)
+            axis.grid(color="#e7e7e7", linewidth=0.6)
+            axis.set_axisbelow(True)
+        handles = [Line2D([], [], color=color, linewidth=2) for color in RUN_COLORS.values()]
+        labels = [f"Cruise speed {target:g} m/s" for target in RUN_COLORS]
+        fig.legend(handles, labels, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
+        fig.suptitle("Cases 1 and 2 · body pitch rate during the closed-loop transitions (constant altitude, calm air)\n"
+                     "Roll and yaw rates are zero by construction: the model is longitudinal (symmetric flight).",
+                     x=0.01, ha="left", fontsize=11.5, color=INK)
+        save_figure(fig, OUTPUT / "transitions_rates.png")
+        plt.close(fig)
+
+
 # ---------------------------------------------------------------------------
 # Console
 # ---------------------------------------------------------------------------
 
 def print_summary(summary):
     rows = summary["runs"]
-    width = 126
+    width = 134
     print()
     print("=" * width)
     print(" DYNAMIC CORRIDOR CASES 1 AND 2 · closed-loop transitions (scheduled PID + allocation, calm air)")
     print("=" * width)
-    print(f" {'Run':<16}{'Pass':>6}{'Time s':>8}{'Height':>9}{'Pitch deg':>13}{'AoA max':>9}{'Stall':>8}{'Stall':>8}"
-          f"{'Front':>8}{'Rear':>7}{'Tail':>7}{'Sat':>6}{'In usable':>11}{'Path f':>8}")
-    print(f" {'':<16}{'':>6}{'':>8}{'err m':>9}{'min..max':>13}{'deg':>9}{'margin':>8}{'time s':>8}{'rpm %':>8}"
-          f"{'rpm %':>7}{'%':>7}{'%':>6}{'%':>11}{'':>8}")
+    print(f" {'Run':<16}{'Pass':>6}{'Time s':>8}{'Height':>9}{'Pitch deg':>13}{'q max':>8}{'AoA max':>9}{'Stall':>8}"
+          f"{'Stall':>8}{'Front':>8}{'Rear':>7}{'Tail':>7}{'Sat':>6}{'In usable':>11}{'Path f':>8}")
+    print(f" {'':<16}{'':>6}{'':>8}{'err m':>9}{'min..max':>13}{'deg/s':>8}{'deg':>9}{'margin':>8}{'time s':>8}"
+          f"{'rpm %':>8}{'rpm %':>7}{'%':>7}{'%':>6}{'%':>11}{'':>8}")
     print("-" * width)
     for row in rows:
         print(f" {row['run']:<16}{'yes' if row['passed'] else 'NO':>6}{row['transition_time_s']:>8.1f}"
               f"{row['max_height_error_m']:>9.2f}{row['min_pitch_deg']:>6.1f}..{row['max_pitch_deg']:<5.1f}"
+              f"{row.get('max_pitch_rate_deg_s', np.nan):>8.1f}"
               f"{row['max_alpha_deg']:>9.1f}{row['stall_margin_deg']:>8.1f}{row.get('stall_time_s', np.nan):>8.2f}"
               f"{100 * row['max_front_rpm_fraction']:>8.0f}{100 * row['max_rear_rpm_fraction']:>7.0f}"
               f"{100 * row['max_vtail_fraction']:>7.0f}{100 * row['saturated_fraction']:>6.1f}"
@@ -417,7 +481,8 @@ def main():
         summary = run_all()
     print_summary(summary)
     if not args.no_open:
-        for name in ("transitions_corridor.png", "transitions_forward.png", "transitions_back.png"):
+        for name in ("transitions_corridor.png", "transitions_forward.png", "transitions_back.png",
+                     "transitions_rates.png"):
             figure = OUTPUT / name
             if figure.exists():
                 os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())

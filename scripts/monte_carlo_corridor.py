@@ -38,7 +38,9 @@ draw horizontal spikes. The gusts' effect is judged by the pass criteria instead
 
 Outputs in figures/transition_study/dynamic/monte_carlo/:
     monte_carlo_corridor.png   trajectories (1 s average airspeed) and the 95 % band over the static corridor
-    monte_carlo_metrics.png    distributions of peak angle of attack, stall time, height error and time
+    monte_carlo_metrics.png    distributions of peak angle of attack, stall time, height error, time, peak
+                               body pitch rate and peak pitch acceleration (roll and yaw rates are zero by
+                               construction in this longitudinal model)
     monte_carlo_trials.csv     one row per trial: sampled parameters and results
     monte_carlo.json           settings, pass rates, percentiles and the parameters that matter most
 """
@@ -251,6 +253,11 @@ def summarise(rows, trials):
                                                    pct("max_height_error_m", 100)],
                 "transition_time_s_p5_p50_p95": [pct("transition_time_s", 5), pct("transition_time_s", 50),
                                                  pct("transition_time_s", 95)],
+                "max_pitch_rate_deg_s_p50_p95_max": [pct("max_pitch_rate_deg_s", 50), pct("max_pitch_rate_deg_s", 95),
+                                                     pct("max_pitch_rate_deg_s", 100)],
+                "max_pitch_accel_deg_s2_p50_p95_max": [pct("max_pitch_accel_deg_s2", 50),
+                                                       pct("max_pitch_accel_deg_s2", 95),
+                                                       pct("max_pitch_accel_deg_s2", 100)],
                 "rank_correlation_drivers": drivers,
             }
     return {"trials_per_level": trials, "cruise_mps": CRUISE_MPS, "pre_roll_s": PRE_ROLL_S, "ranges": RANGES,
@@ -361,10 +368,12 @@ def plot_metrics(rows):
               ("Longest time above the stall angle (s)", "stall_time_s", 3.0, criteria.STALL_DWELL_S, "pass limit"),
               ("Largest height error (m)", "max_height_error_m", criteria.LOST_HEIGHT_M, criteria.HEIGHT_LIMIT_M,
                "pass limit"),
-              ("Transition time (s)", "transition_time_s", None, None, None)]
+              ("Transition time (s)", "transition_time_s", None, None, None),
+              ("Peak body pitch rate |q| (deg/s)", "max_pitch_rate_deg_s", None, None, None),
+              ("Peak pitch acceleration |dq/dt| (deg/s²)", "max_pitch_accel_deg_s2", None, None, None)]
     with plt.rc_context(_style()):
-        fig, axes = plt.subplots(1, len(panels), figsize=(19, 4.9), constrained_layout=True)
-        for axis, (title, key, upper, line, line_label) in zip(axes, panels):
+        fig, axes = plt.subplots(2, 3, figsize=(17, 9.6), constrained_layout=True)
+        for axis, (title, key, upper, line, line_label) in zip(axes.ravel(), panels):
             finite = [r[key] for r in rows if not r["lost_control"] and np.isfinite(r[key])]
             lower = min(0.0, min(finite, default=0.0))
             if key == "transition_time_s" and finite:   # no zero to show: start near the fastest trial
@@ -399,7 +408,8 @@ def plot_metrics(rows):
                   + ("calm air" if l == "calm" else f"{l} turbulence") for d in DIRECTIONS for l in LEVELS]
         fig.legend(handles, labels, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
         fig.suptitle("Monte Carlo · cumulative distributions over all trials (a curve ends below 1 by the share of "
-                     "trials that lost control or never reached the value)", x=0.01, ha="left", fontsize=12,
+                     "trials that lost control or never reached the value).\nRoll and yaw rates are zero by "
+                     "construction: the model is longitudinal (symmetric flight).", x=0.01, ha="left", fontsize=12,
                      color=INK)
         save_figure(fig, FOLDER / "monte_carlo_metrics.png")
         plt.close(fig)

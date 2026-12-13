@@ -29,7 +29,10 @@ gust-tolerant corridor at an amplitude is the set of such cells.
 
 Outputs in figures/transition_study/dynamic/gusts/ (quick/ for --quick):
     gust_corridor.png        largest tolerated gust per cell, overall and per direction
-    gust_runs.csv            every flown run: peak excursions and pass/fail with the reason
+    gust_pitch_rate.png      peak body pitch rate per cell in the 5 m/s gusts, overall and per direction
+                             (roll and yaw rates are zero by construction in this longitudinal model)
+    gust_runs.csv            every flown run: peak excursions (pitch, pitch rate, angle of attack, height)
+                             and pass/fail with the reason
     gust_cells.csv           per cell: largest tolerated amplitude overall and per direction
     gust_corridor.json       settings and headline numbers
 """
@@ -89,6 +92,8 @@ def gust_run(setup, speed, elevation, direction, amplitude, duration):
                    stop=criteria.lost_control_stop(HEIGHT_M))
     height_error = log["height_m"] - HEIGHT_M
     pitch = np.rad2deg(log["pitch_rad"])
+    pitch_rate = np.rad2deg(np.asarray(log["pitch_rate_rad_s"], dtype=float))
+    pitch_accel = np.gradient(pitch_rate, log["time_s"]) if len(pitch_rate) > 1 else np.zeros_like(pitch_rate)
     stall = criteria.stall_summary(log, aircraft)
     reasons = criteria.limit_reasons(log, aircraft, HEIGHT_M)
     if log["status"] != "completed" or (
@@ -102,6 +107,8 @@ def gust_run(setup, speed, elevation, direction, amplitude, duration):
         "passed": not reasons, "reasons": "+".join(reasons),
         "max_height_error_m": float(np.max(np.abs(height_error))),
         "max_pitch_deg": float(np.max(pitch)), "min_pitch_deg": float(np.min(pitch)),
+        "max_pitch_rate_deg_s": float(np.max(np.abs(pitch_rate))),
+        "max_pitch_accel_deg_s2": float(np.max(np.abs(pitch_accel))),
         "max_alpha_deg": stall["max_alpha_deg"], "stall_time_s": stall["stall_time_s"],
         "min_airspeed_mps": float(np.min(log["airspeed_mps"])), "max_airspeed_mps": float(np.max(log["airspeed_mps"])),
         "saturated_fraction": float(np.mean(log["saturated"])),
@@ -197,6 +204,12 @@ def run(quick, workers):
     headline["failed_runs"] = sum(not run["passed"] for run in runs)
     reasons = [row["limiting_reason"] for row in cells_rows if row["limiting_reason"]]
     headline["limiting_reasons"] = {reason: reasons.count(reason) for reason in sorted(set(reasons))}
+    peaks = pitch_rate_peaks(runs)
+    held = [peak["max_pitch_rate_deg_s"] for peak in peaks.get("all", {}).values() if peak["passed"]]
+    headline["pitch_rate_at_max_gust_deg_s"] = {
+        "amplitude_mps": MAX_AMPLITUDE_MPS, "cells_passing": len(held),
+        "median": float(np.median(held)) if held else np.nan,
+        "p95": float(np.percentile(held, 95)) if held else np.nan, "max": float(max(held, default=np.nan))}
     summary = {"gust": {"start_s": GUST_START_S, "max_amplitude_mps": MAX_AMPLITUDE_MPS,
                         "first_probe_mps": FIRST_PROBE_MPS, "resolution_mps": AMPLITUDE_RESOLUTION_MPS,
                         "durations_s": DURATIONS_S, "directions": list(DIRECTIONS), "recovery_s": RECOVERY_S},
@@ -208,7 +221,28 @@ def run(quick, workers):
     with (folder / "gust_corridor.json").open("w", encoding="utf-8") as stream:
         json.dump(summary, stream, indent=1, default=float)
     plot(folder, cells_rows, speeds, elevations)
+    plot_pitch_rate(folder, runs, speeds, elevations)
     return summary, cells_rows, folder
+
+
+def pitch_rate_peaks(runs, amplitude=MAX_AMPLITUDE_MPS):
+    """Largest pitch rate of the runs flown at ``amplitude`` and whether they all passed.
+
+    Every cell flies MAX_AMPLITUDE_MPS first, in every direction and duration, so that amplitude
+    gives a like-for-like map. Returns ``{direction: {(speed, elevation): entry}}`` with one more
+    key, "all", for the worst over the directions; ``entry`` holds max_pitch_rate_deg_s and passed.
+    """
+    peaks = {}
+    for run in runs:
+        if abs(float(run["amplitude_mps"]) - amplitude) > 1e-9:
+            continue
+        cell = (float(run["airspeed_mps"]), float(run["front_tilt_deg"]))
+        passed = run["passed"] in (True, "True", 1.0)
+        for group in (run["direction"], "all"):
+            entry = peaks.setdefault(group, {}).setdefault(cell, {"max_pitch_rate_deg_s": 0.0, "passed": True})
+            entry["max_pitch_rate_deg_s"] = max(entry["max_pitch_rate_deg_s"], float(run["max_pitch_rate_deg_s"]))
+            entry["passed"] = entry["passed"] and passed
+    return peaks
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +311,80 @@ def plot(folder, rows, speeds, elevations):
         plt.close(fig)
 
 
+def plot_pitch_rate(folder, runs, speeds, elevations):
+    """Peak pitch rate per cell in the MAX_AMPLITUDE_MPS gusts: worst overall and per direction."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap
+    from matplotlib.lines import Line2D
+
+    from scripts.corridor_plots import INK, INK_SECONDARY, SEQUENTIAL, _style
+    from scripts.study_plots import _axes_style, draw_corridor, save_figure
+
+    peaks = pitch_rate_peaks(runs)
+    if not peaks:
+        return
+    boundaries = static_boundaries()
+    step_v, step_e = speeds[1] - speeds[0], elevations[1] - elevations[0]
+    edges_v = np.append(speeds - step_v / 2, speeds[-1] + step_v / 2)
+    edges_e = np.append(elevations - step_e / 2, elevations[-1] + step_e / 2)
+    held = [entry["max_pitch_rate_deg_s"] for entry in peaks["all"].values() if entry["passed"]]
+    top = 5.0 * np.ceil(np.percentile(held, 95) / 5.0) if held else 30.0   # brighter cells beyond: "over" colour
+    bounds = np.linspace(0.0, top, 11)
+    cmap = LinearSegmentedColormap.from_list("pitch_rate", SEQUENTIAL, N=len(bounds) - 1).with_extremes(over=INK)
+    norm = BoundaryNorm(bounds, cmap.N)   # values above the top bound take the "over" colour
+
+    def grid(group):
+        values = np.full((len(elevations), len(speeds)), np.nan)
+        failed = []
+        for (speed, elevation), entry in peaks.get(group, {}).items():
+            i = int(np.argmin(np.abs(elevations - elevation)))
+            j = int(np.argmin(np.abs(speeds - speed)))
+            values[i, j] = entry["max_pitch_rate_deg_s"]
+            if not entry["passed"]:
+                failed.append((speed, elevation))
+        return values, failed
+
+    with plt.rc_context(_style()):
+        fig = plt.figure(figsize=(15, 11), constrained_layout=True)
+        grid_spec = fig.add_gridspec(2, 4, height_ratios=[1.35, 1.0])
+        main = fig.add_subplot(grid_spec[0, :])
+        small = [fig.add_subplot(grid_spec[1, k], sharey=main) for k in range(4)]
+        median = float(np.median(held)) if held else np.nan
+        for axis, group, title in [(main, "all", f"Largest pitch rate in any {MAX_AMPLITUDE_MPS:g} m/s gust "
+                                                  f"(every direction and duration)   ·   median over the cells "
+                                                  f"that pass: {median:.1f} deg/s")] + [
+                (axis, direction, direction.capitalize() + " gusts") for axis, direction in zip(small, DIRECTIONS)]:
+            _axes_style(axis)
+            values, failed = grid(group)
+            mesh = axis.pcolormesh(edges_v, edges_e, values, cmap=cmap, norm=norm, shading="flat",
+                                   edgecolor="white", linewidth=0.4)
+            if failed:
+                axis.scatter(*zip(*failed), s=70 if axis is main else 22, facecolors="none", edgecolors="#d03b3b",
+                             linewidths=1.2, zorder=5)
+            draw_corridor(axis, boundaries, "usable", color=INK_SECONDARY, linewidth=1.0, zorder=4)
+            axis.set_title(title, loc="left", fontsize=11 if axis is main else 9.5)
+            axis.set_xlim(edges_v[0], edges_v[-1])
+            axis.set_xlabel("True airspeed (m/s)")
+        main.set_ylabel("Front rotor elevation (deg)")
+        small[0].set_ylabel("Front rotor elevation (deg)")
+        colorbar = fig.colorbar(mesh, ax=main, fraction=0.03, pad=0.01, extend="max")
+        colorbar.set_label("Peak pitch rate |q| (deg/s)", color=INK_SECONDARY)
+        colorbar.outline.set_visible(False)
+        main.legend([Line2D([], [], marker="o", linestyle="none", markerfacecolor="none", markeredgecolor="#d03b3b",
+                            markersize=9)],
+                    [f"A {MAX_AMPLITUDE_MPS:g} m/s gust breaks a pass limit here"], loc="lower right", frameon=False,
+                    fontsize=9)
+        durations = ", ".join(f"{d:g}" for d in DURATIONS_S)
+        fig.suptitle(f"Dynamic corridor · case 3 · body pitch rate in {MAX_AMPLITUDE_MPS:g} m/s 1-cos gusts "
+                     f"(durations {durations} s) while holding each usable cell. Roll and yaw rates are zero by "
+                     "construction: the model is longitudinal.", x=0.01, ha="left", fontsize=11.5, color=INK)
+        save_figure(fig, folder / "gust_pitch_rate.png")
+        plt.close(fig)
+
+
 # ---------------------------------------------------------------------------
 # Console
 # ---------------------------------------------------------------------------
@@ -294,6 +402,11 @@ def print_results(summary, rows, folder):
           f"{head.get('failed_runs', '?')} failed)")
     print(f" What limits the cells that fail: "
           + ", ".join(f"{reason} {count}" for reason, count in head["limiting_reasons"].items()))
+    rate = head.get("pitch_rate_at_max_gust_deg_s")
+    if rate:
+        print(f" Peak pitch rate in the {rate['amplitude_mps']:g} m/s gusts, over the {rate['cells_passing']} cells that "
+              f"pass them: median {rate['median']:.1f} deg/s, 95th percentile {rate['p95']:.1f}, largest "
+              f"{rate['max']:.1f} (roll and yaw rates are zero in this longitudinal model)")
     print("-" * width)
     speeds = sorted({row["airspeed_mps"] for row in rows})
     shown = [s for s in speeds if s % 10 == 0]
@@ -340,9 +453,10 @@ def main():
     else:
         summary, rows, folder = run(args.quick, args.workers)
     print_results(summary, rows, folder)
-    figure = folder / "gust_corridor.png"
-    if not args.no_open and figure.exists():
-        os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+    for name in ("gust_corridor.png", "gust_pitch_rate.png"):
+        figure = folder / name
+        if not args.no_open and figure.exists():
+            os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
 
 
 if __name__ == "__main__":
