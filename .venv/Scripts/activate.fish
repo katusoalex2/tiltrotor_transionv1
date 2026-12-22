@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV 'c:\Users\Alex Katuso\Desktop\drone\tiltrotor_transition\.venv'
+set -gx VIRTUAL_ENV 'C:\Users\Alex Katuso\Desktop\drone\New folder\tiltrotor_transition\Tiltrotor_Transition_Final\.venv'
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/"Scripts $PATH

@@ -26,7 +26,7 @@ The stability corridor is the set of cells that are stable with gain margin
 control requirement). A loop whose actuator does nothing at that cell (V-tail
 in hover, rear rotors stopped in cruise) has no crossover and does not count.
 
-Outputs in figures/transition_study/dynamic/stability/ (quick/ for --quick):
+Outputs in results/stability/ (quick/ for --quick):
     stability_margins.png    damping, phase margin, gain margin and the stability corridor
     stability_margins.csv    per cell: poles summary and every loop's margins
     stability_margins.json   settings and headline numbers
@@ -35,10 +35,8 @@ Outputs in figures/transition_study/dynamic/stability/ (quick/ for --quick):
 import argparse
 import csv
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +54,7 @@ from src.simulation.longitudinal import air_data
 from src.simulation.runner import simulate
 from src.wind import CalmAir
 
-FOLDER = study.OUTPUT / "dynamic" / "stability"
+FOLDER = study.RESULTS / "stability"
 SETTLE_S = 15.0
 HEIGHT_M = 100.0
 GM_REQUIRED_DB, PM_REQUIRED_DEG = 6.0, 45.0
@@ -323,6 +321,8 @@ def _read_rows(path):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Closed-loop stability margins over the corridor (case 5).")
     parser.add_argument("--quick", action="store_true", help="4 m/s x 10 deg grid")
     parser.add_argument("--show", action="store_true", help="print the last saved results and redraw the figure")
@@ -338,11 +338,12 @@ def main():
         summary, rows = json.loads(path.read_text(encoding="utf-8")), _read_rows(folder / "stability_margins.csv")
         plot(folder, rows, np.array(summary["speeds_mps"]), np.array(summary["elevations_deg"]))
     else:
+        study.ensure_static_study(workers=args.workers)
         summary, rows, folder = run(args.quick, args.workers)
     print_results(summary, rows, folder)
     figure = folder / "stability_margins.png"
     if not args.no_open and figure.exists():
-        os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+        open_result(figure)
 
 
 if __name__ == "__main__":

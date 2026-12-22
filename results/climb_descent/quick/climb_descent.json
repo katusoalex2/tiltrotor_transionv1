@@ -1,0 +1,1670 @@
+{
+ "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+ "control_margins": {
+  "rpm_headroom": 0.1,
+  "vtail_reserve_deg": 5.0,
+  "pitch_reserve_deg": 5.0,
+  "stall_margin_deg": 3.0,
+  "stall_check_weight_fraction": 0.25,
+  "pitch_accel_rad_s2": 1.0
+ },
+ "vortex_ring_criterion": {
+  "axial_onset_ratio": 0.25,
+  "edgewise_exit_ratio": 1.0
+ },
+ "elevations_deg": [
+  0.0,
+  10.0,
+  20.0,
+  30.0,
+  40.0,
+  50.0,
+  60.0,
+  70.0,
+  80.0,
+  90.0
+ ],
+ "results": {
+  "-5": {
+   "flight_path_deg": -5.0,
+   "metrics": {
+    "hover_wing_vertical_share": -0.23751120142252174,
+    "physical_min_speed_at_0deg_mps": 16.9375,
+    "physical_max_speed_at_90deg_mps": 40.3125,
+    "physical_max_speed_mps": 55.3125,
+    "physical_mean_width_mps": 43.635416666666664,
+    "physical_min_width_mps": 32.375,
+    "physical_points": 216,
+    "physical_hover": true,
+    "physical_connected": true,
+    "usable_min_speed_at_0deg_mps": 20.4375,
+    "usable_max_speed_at_90deg_mps": 35.875,
+    "usable_max_speed_mps": 50.6875,
+    "usable_mean_width_mps": 29.96875,
+    "usable_min_width_mps": 24.4375,
+    "usable_points": 164,
+    "usable_hover": true,
+    "usable_connected": true
+   },
+   "vortex_ring_flags": [
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 70.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.25497941842924815,
+     "pitch_deg": 13.574134818407128,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 60.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.35905316732167514,
+     "pitch_deg": 20.279327630534407,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 6.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.2842604437407352,
+     "pitch_deg": 24.99999999427042,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.39388901188027603,
+     "pitch_deg": 24.99999999995687,
+     "usable": false
+    }
+   ],
+   "max_descent_flow_ratio_low_edgewise": 0.39388901188027603,
+   "boundaries": {
+    "physical_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 49.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.0056568182188889106,
+      "pitch_deg": -4.154091007126533,
+      "front_rpm_per_motor": 5694.999999999747,
+      "rear_rpm_per_motor": 9.783317801717242e-05,
+      "vtail_deg": -7.417158541874058
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 49.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.006447592466678871,
+      "pitch_deg": -4.28359252913802,
+      "front_rpm_per_motor": 5694.999999997589,
+      "rear_rpm_per_motor": 0.04790347305909311,
+      "vtail_deg": -7.053004797018312
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 50.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005262202387184311,
+      "pitch_deg": -4.439715370868592,
+      "front_rpm_per_motor": 5690.700791961183,
+      "rear_rpm_per_motor": 78.32625692131693,
+      "vtail_deg": -6.625163697372922
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 51.625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.00544596073529087,
+      "pitch_deg": -4.6250002635040826,
+      "front_rpm_per_motor": 5694.999999996832,
+      "rear_rpm_per_motor": 0.45073906912793854,
+      "vtail_deg": -6.123941074243043
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 53.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005552628895743566,
+      "pitch_deg": -4.826439739437818,
+      "front_rpm_per_motor": 5694.970491772267,
+      "rear_rpm_per_motor": 284.9210237170385,
+      "vtail_deg": -5.5590093927190765
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 54.5,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.0061720281352598836,
+      "pitch_deg": -5.0391920562480355,
+      "front_rpm_per_motor": 5694.999999999975,
+      "rear_rpm_per_motor": 0.01606609826565599,
+      "vtail_deg": -4.897276892391473
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 55.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.0059442256662183834,
+      "pitch_deg": -5.25558889645051,
+      "front_rpm_per_motor": 5694.999988475594,
+      "rear_rpm_per_motor": 2.0154446597740114,
+      "vtail_deg": -4.096997484515996
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 54.375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.0051083629539301996,
+      "pitch_deg": -5.478581975546571,
+      "front_rpm_per_motor": 5694.999930404583,
+      "rear_rpm_per_motor": 4.133923375830646,
+      "vtail_deg": -2.9870569640429254
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 49.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit",
+      "residual_beyond_boundary": 0.010577213785714535,
+      "pitch_deg": -5.274822698550566,
+      "front_rpm_per_motor": 5694.923060836667,
+      "rear_rpm_per_motor": 5401.926043428359,
+      "vtail_deg": -6.221968685355727
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 40.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.00563981856718535,
+      "pitch_deg": -5.1652358300877745,
+      "front_rpm_per_motor": 5694.99987423699,
+      "rear_rpm_per_motor": 5402.750838318319,
+      "vtail_deg": -5.608164011487019
+     }
+    ],
+    "physical_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 16.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_travel",
+      "residual_beyond_boundary": 0.00525487841317522,
+      "pitch_deg": 8.800172432590987,
+      "front_rpm_per_motor": 2046.4326588136119,
+      "rear_rpm_per_motor": 0.07585289452301698,
+      "vtail_deg": -21.999999999626713
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 16.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_travel",
+      "residual_beyond_boundary": 0.005188574601918138,
+      "pitch_deg": 9.101122119140523,
+      "front_rpm_per_motor": 2001.2756960341906,
+      "rear_rpm_per_motor": 0.21849349548975683,
+      "vtail_deg": -21.999999999999734
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 16.375,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_travel",
+      "residual_beyond_boundary": 0.005235751214840996,
+      "pitch_deg": 9.512236262398911,
+      "front_rpm_per_motor": 1951.8081359815587,
+      "rear_rpm_per_motor": 2.094657839037303e-08,
+      "vtail_deg": -21.99999999999031
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 16.0,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel",
+      "residual_beyond_boundary": 0.0056539376127821995,
+      "pitch_deg": 10.048368095358741,
+      "front_rpm_per_motor": 1926.556833071533,
+      "rear_rpm_per_motor": 170.54091176812983,
+      "vtail_deg": -21.999512688168643
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 11.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel+pitch_attitude_bound",
+      "residual_beyond_boundary": 0.006082991761804137,
+      "pitch_deg": 24.99999999996609,
+      "front_rpm_per_motor": 4022.905954482846,
+      "rear_rpm_per_motor": 2467.610476996164,
+      "vtail_deg": -21.999998511368464
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 2.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005253965567836002,
+      "pitch_deg": 24.99999999477068,
+      "front_rpm_per_motor": 4726.334802735014,
+      "rear_rpm_per_motor": 4401.506963020353,
+      "vtail_deg": 1.4159582310508287
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 19.56054863268741,
+      "front_rpm_per_motor": 4684.809417550663,
+      "rear_rpm_per_motor": 4526.789102682391,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 12.900110530369561,
+      "front_rpm_per_motor": 4602.502954802054,
+      "rear_rpm_per_motor": 4566.324121624246,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 6.69077950035865,
+      "front_rpm_per_motor": 4554.916469123484,
+      "rear_rpm_per_motor": 4590.353682083531,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "usable_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 44.875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005397633178631026,
+      "pitch_deg": -3.789338276935514,
+      "front_rpm_per_motor": 5125.4999994898335,
+      "rear_rpm_per_motor": 6.789007427454975,
+      "vtail_deg": -7.863976585176621
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 45.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.006205501401041331,
+      "pitch_deg": -3.923560367740298,
+      "front_rpm_per_motor": 5125.499999490125,
+      "rear_rpm_per_motor": 0.0005452528364369544,
+      "vtail_deg": -7.502469935485869
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 46.0,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005986878251127285,
+      "pitch_deg": -4.092075343571732,
+      "front_rpm_per_motor": 5125.499999489714,
+      "rear_rpm_per_motor": 2.4476384306961136e-06,
+      "vtail_deg": -7.069397841780659
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 47.125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.00608411060379939,
+      "pitch_deg": -4.2913294740690375,
+      "front_rpm_per_motor": 5125.497064914223,
+      "rear_rpm_per_motor": 3.0671140344825474e-05,
+      "vtail_deg": -6.563342536933222
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 48.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005038722672580944,
+      "pitch_deg": -4.50700874692474,
+      "front_rpm_per_motor": 5125.499962460805,
+      "rear_rpm_per_motor": 2.4249629436481253e-05,
+      "vtail_deg": -5.985624712986641
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 49.8125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.00547627659973784,
+      "pitch_deg": -4.734342454397402,
+      "front_rpm_per_motor": 5125.499999488556,
+      "rear_rpm_per_motor": 3.199256636105141e-05,
+      "vtail_deg": -5.324563996405715
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 7.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.11914003473124363,
+      "pitch_deg": 19.99999977734904,
+      "front_rpm_per_motor": 4433.250886704006,
+      "rear_rpm_per_motor": 3565.626439195653,
+      "vtail_deg": -2.6304058066244127
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 1,
+      "max_airspeed_mps": 50.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.0059405142787697235,
+      "pitch_deg": -4.958646836555142,
+      "front_rpm_per_motor": 5125.499999488405,
+      "rear_rpm_per_motor": 6.32300487130364e-06,
+      "vtail_deg": -4.541526466691266
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 7.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.06868274700216694,
+      "pitch_deg": 13.473519483741722,
+      "front_rpm_per_motor": 4345.358096617159,
+      "rear_rpm_per_motor": 3691.41317673114,
+      "vtail_deg": -2.3463214560215873e-10
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 1,
+      "max_airspeed_mps": 50.0,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005568455055754283,
+      "pitch_deg": -5.168640014350201,
+      "front_rpm_per_motor": 5125.499999488159,
+      "rear_rpm_per_motor": 3.1101072045746054e-09,
+      "vtail_deg": -3.4964118951496115
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 9.8125,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.005395451599592371,
+      "pitch_deg": 6.999999999997889,
+      "front_rpm_per_motor": 4155.203963745639,
+      "rear_rpm_per_motor": 4024.6993360326114,
+      "vtail_deg": -16.999997294750855
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 1,
+      "max_airspeed_mps": 45.625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005138712267143499,
+      "pitch_deg": -4.907705675806009,
+      "front_rpm_per_motor": 5125.4999994884265,
+      "rear_rpm_per_motor": 4862.476243671778,
+      "vtail_deg": -6.6419373826864785
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 35.875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005051067903502643,
+      "pitch_deg": -4.522831827389063,
+      "front_rpm_per_motor": 5125.49999948914,
+      "rear_rpm_per_motor": 4862.476243672328,
+      "vtail_deg": -6.330642315200357
+     }
+    ],
+    "usable_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 20.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.0055558299305519376,
+      "pitch_deg": 4.262651381120511,
+      "front_rpm_per_motor": 2200.246065677093,
+      "rear_rpm_per_motor": 0.003480368501113331,
+      "vtail_deg": -16.999945928682028
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 20.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005538588571642962,
+      "pitch_deg": 4.431001660815081,
+      "front_rpm_per_motor": 2133.591671928799,
+      "rear_rpm_per_motor": 2.2795080692821614e-05,
+      "vtail_deg": -16.999999999999993
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 19.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005339723415302951,
+      "pitch_deg": 4.6094614666616565,
+      "front_rpm_per_motor": 2045.3182863578047,
+      "rear_rpm_per_motor": 2.3769908227189575e-07,
+      "vtail_deg": -16.99999999427203
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 19.625,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005477915379905615,
+      "pitch_deg": 4.858480098374592,
+      "front_rpm_per_motor": 1942.7282500998065,
+      "rear_rpm_per_motor": 5.547302547576262e-05,
+      "vtail_deg": -16.999999994272336
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 19.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005077182850036528,
+      "pitch_deg": 5.116819284949979,
+      "front_rpm_per_motor": 1842.2124219088616,
+      "rear_rpm_per_motor": 0.0014189725476669481,
+      "vtail_deg": -16.99999999428504
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 18.75,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005336668237998002,
+      "pitch_deg": 5.634726150387104,
+      "front_rpm_per_motor": 1775.8197364858156,
+      "rear_rpm_per_motor": 0.0025198809191533753,
+      "vtail_deg": -16.999999994270418
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 17.5625,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.00503941726661151,
+      "pitch_deg": 6.865774419150744,
+      "front_rpm_per_motor": 1840.8120069443316,
+      "rear_rpm_per_motor": 4.067833907830826,
+      "vtail_deg": -16.999999994270418
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 16.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.005642285094057268,
+      "pitch_deg": 6.999999999669985,
+      "front_rpm_per_motor": 3052.525402020506,
+      "rear_rpm_per_motor": 2528.0496229495147,
+      "vtail_deg": -16.99999993734171
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 11.8125,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.005808843288324235,
+      "pitch_deg": 6.999999999999999,
+      "front_rpm_per_motor": 4357.945844375304,
+      "rear_rpm_per_motor": 2289.9901619405964,
+      "vtail_deg": 16.999995331763
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "physical_gap_closure": [],
+    "usable_gap_closure": [
+     {
+      "front_tilt_deg": 81.40625,
+      "airspeed_mps": 11.0625,
+      "gap_top_mps": 11.3125,
+      "gap_bottom_mps": 10.8125,
+      "limiting_constraints": "vtail_reserve+stall_margin"
+     }
+    ]
+   }
+  },
+  "+0": {
+   "flight_path_deg": 0.0,
+   "metrics": {
+    "hover_wing_vertical_share": -0.23751120142252174,
+    "physical_min_speed_at_0deg_mps": 16.0,
+    "physical_max_speed_at_90deg_mps": 33.25,
+    "physical_max_speed_mps": 50.3125,
+    "physical_mean_width_mps": 39.78472222222222,
+    "physical_min_width_mps": 30.125,
+    "physical_points": 199,
+    "physical_hover": true,
+    "physical_connected": true,
+    "usable_min_speed_at_0deg_mps": 19.3125,
+    "usable_max_speed_at_90deg_mps": 26.9375,
+    "usable_max_speed_mps": 45.0625,
+    "usable_mean_width_mps": 28.10763888888889,
+    "usable_min_width_mps": 22.0,
+    "usable_points": 148,
+    "usable_hover": true,
+    "usable_connected": true
+   },
+   "vortex_ring_flags": [
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 60.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.2753521670837556,
+     "pitch_deg": 19.798884361714844,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.3258461558929766,
+     "pitch_deg": 24.98029873164575,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 10.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.4491185478217659,
+     "pitch_deg": 24.999999999999993,
+     "usable": false
+    }
+   ],
+   "max_descent_flow_ratio_low_edgewise": 0.4491185478217659,
+   "boundaries": {
+    "physical_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 46.125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005932743354332415,
+      "pitch_deg": 1.0846348549447502,
+      "front_rpm_per_motor": 5694.637356571227,
+      "rear_rpm_per_motor": 7.384710755647508,
+      "vtail_deg": -7.539397900929944
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 46.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005662861563011639,
+      "pitch_deg": 0.9288788574283275,
+      "front_rpm_per_motor": 5694.999999994772,
+      "rear_rpm_per_motor": 0.008625962440085873,
+      "vtail_deg": -7.085518817966458
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 47.125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005637417459672154,
+      "pitch_deg": 0.7411418309515061,
+      "front_rpm_per_motor": 5694.9999994308,
+      "rear_rpm_per_motor": 0.07644688953718708,
+      "vtail_deg": -6.562413553857703
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 48.125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.006039191421096435,
+      "pitch_deg": 0.5280805070397512,
+      "front_rpm_per_motor": 5694.999999999906,
+      "rear_rpm_per_motor": 5.590129960367215e-06,
+      "vtail_deg": -5.967048952168539
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 49.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.006039107816094433,
+      "pitch_deg": 0.2998259558957291,
+      "front_rpm_per_motor": 5694.999608781661,
+      "rear_rpm_per_motor": 4.197912119822694,
+      "vtail_deg": -5.290965961431243
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 50.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005820712733035439,
+      "pitch_deg": 0.0638030532884468,
+      "front_rpm_per_motor": 5694.999999999998,
+      "rear_rpm_per_motor": 3.196134328538341e-06,
+      "vtail_deg": -4.504429790031993
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 50.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005744049553469577,
+      "pitch_deg": -0.17627836382041293,
+      "front_rpm_per_motor": 5694.9999999999845,
+      "rear_rpm_per_motor": 7.41019014328695e-05,
+      "vtail_deg": -3.511158400949113
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 48.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005777878289757537,
+      "pitch_deg": 0.008175360771591169,
+      "front_rpm_per_motor": 5694.999996329767,
+      "rear_rpm_per_motor": 5402.750725392783,
+      "vtail_deg": -7.324315368228081
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 43.5625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005322646008703939,
+      "pitch_deg": -0.11214221815155354,
+      "front_rpm_per_motor": 5694.729559562265,
+      "rear_rpm_per_motor": 5402.153854290147,
+      "vtail_deg": -6.2615927120553705
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 33.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005471396259413219,
+      "pitch_deg": 0.17333168313091604,
+      "front_rpm_per_motor": 5694.997097896952,
+      "rear_rpm_per_motor": 5402.738328301694,
+      "vtail_deg": -5.617664880579736
+     }
+    ],
+    "physical_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 16.0,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel",
+      "residual_beyond_boundary": 0.005072228251974502,
+      "pitch_deg": 15.000332255669996,
+      "front_rpm_per_motor": 2827.8615644280353,
+      "rear_rpm_per_motor": 14.080255570534867,
+      "vtail_deg": -21.99631064509676
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 15.625,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel",
+      "residual_beyond_boundary": 0.005398167741011073,
+      "pitch_deg": 15.775260476972658,
+      "front_rpm_per_motor": 2882.708694661759,
+      "rear_rpm_per_motor": 665.624685321227,
+      "vtail_deg": -21.999999999941583
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 15.0,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_travel",
+      "residual_beyond_boundary": 0.005737888075861647,
+      "pitch_deg": 19.338408203284047,
+      "front_rpm_per_motor": 3084.1764079458867,
+      "rear_rpm_per_motor": 0.06364083128591086,
+      "vtail_deg": -21.999999999299934
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 12.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel+pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005071520305406011,
+      "pitch_deg": 24.999999999626667,
+      "front_rpm_per_motor": 3719.4738823125854,
+      "rear_rpm_per_motor": 1714.8859926117834,
+      "vtail_deg": -21.99944898032773
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 11.75,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel+pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005901793475693263,
+      "pitch_deg": 24.99999999998315,
+      "front_rpm_per_motor": 4123.076530693725,
+      "rear_rpm_per_motor": 2810.067826940748,
+      "vtail_deg": -21.99999999998407
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 2.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005120373375177979,
+      "pitch_deg": 24.999999994761477,
+      "front_rpm_per_motor": 4731.727119961737,
+      "rear_rpm_per_motor": 4385.335282507736,
+      "vtail_deg": 1.831569387965019
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 19.56054863268741,
+      "front_rpm_per_motor": 4684.809417550663,
+      "rear_rpm_per_motor": 4526.789102682391,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 12.900110530369561,
+      "front_rpm_per_motor": 4602.502954802054,
+      "rear_rpm_per_motor": 4566.324121624246,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 6.69077950035865,
+      "front_rpm_per_motor": 4554.916469123484,
+      "rear_rpm_per_motor": 4590.353682083531,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "usable_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 41.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005708083877198168,
+      "pitch_deg": 1.574642477937286,
+      "front_rpm_per_motor": 5125.499999491289,
+      "rear_rpm_per_motor": 0.0023198195723648993,
+      "vtail_deg": -8.095828541827068
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 41.625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005578105075129629,
+      "pitch_deg": 1.4068184031921025,
+      "front_rpm_per_motor": 5125.499999999693,
+      "rear_rpm_per_motor": 1.3268919085084085e-06,
+      "vtail_deg": -7.625448048542396
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 42.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005171827273834275,
+      "pitch_deg": 1.2018944739808983,
+      "front_rpm_per_motor": 5125.499803509305,
+      "rear_rpm_per_motor": 0.0005761020046606134,
+      "vtail_deg": -7.073510793453733
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 43.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005973492458402401,
+      "pitch_deg": 0.9642708473747849,
+      "front_rpm_per_motor": 5125.499999487859,
+      "rear_rpm_per_motor": 0.00015001740377358196,
+      "vtail_deg": -6.446038688270591
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 44.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005591058759438454,
+      "pitch_deg": 0.7149555058935315,
+      "front_rpm_per_motor": 5125.4999994898,
+      "rear_rpm_per_motor": 0.0003070412698729555,
+      "vtail_deg": -5.741850728238053
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 45.0,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.00513291269617545,
+      "pitch_deg": 0.4623919833977282,
+      "front_rpm_per_motor": 5125.499999489031,
+      "rear_rpm_per_motor": 3.805163297210257e-05,
+      "vtail_deg": -4.924812716923069
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 7.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.0660794075636046,
+      "pitch_deg": 19.70891524725721,
+      "front_rpm_per_motor": 4454.001810458457,
+      "rear_rpm_per_motor": 3635.9794238506192,
+      "vtail_deg": -3.6956686601545854e-10
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 1,
+      "max_airspeed_mps": 45.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005124291239955469,
+      "pitch_deg": 0.21924415460845853,
+      "front_rpm_per_motor": 5125.49999948878,
+      "rear_rpm_per_motor": 0.0012881063124458132,
+      "vtail_deg": -3.910963385419195
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 8.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.005056920626984816,
+      "pitch_deg": 11.999999998186421,
+      "front_rpm_per_motor": 4269.914839780461,
+      "rear_rpm_per_motor": 4088.353997409883,
+      "vtail_deg": -16.99927277956959
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 1,
+      "max_airspeed_mps": 43.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005549603462967798,
+      "pitch_deg": 0.45335081137947164,
+      "front_rpm_per_motor": 5125.499999489682,
+      "rear_rpm_per_motor": 4862.476243671833,
+      "vtail_deg": -7.802360761779607
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 37.75,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005101587498227376,
+      "pitch_deg": 0.4923116748418169,
+      "front_rpm_per_motor": 5125.49999948999,
+      "rear_rpm_per_motor": 4862.476243672133,
+      "vtail_deg": -6.876400185740755
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 26.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005091514416123366,
+      "pitch_deg": 1.4960114276440304,
+      "front_rpm_per_motor": 5125.499999513503,
+      "rear_rpm_per_motor": 4862.476243685547,
+      "vtail_deg": -6.853761809117523
+     }
+    ],
+    "usable_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 19.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005596457926298074,
+      "pitch_deg": 10.199126081067403,
+      "front_rpm_per_motor": 2947.1205951623847,
+      "rear_rpm_per_motor": 0.00024291582171936515,
+      "vtail_deg": -16.99999999999997
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 18.5,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005277003783751508,
+      "pitch_deg": 10.887681166591719,
+      "front_rpm_per_motor": 2879.7898185285135,
+      "rear_rpm_per_motor": 2.6703129738327184e-07,
+      "vtail_deg": -16.999999994270418
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 17.375,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.007546850741353081,
+      "pitch_deg": 11.999999999995804,
+      "front_rpm_per_motor": 2827.8800130241793,
+      "rear_rpm_per_motor": 0.0011028472650843955,
+      "vtail_deg": -16.999999697098065
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 17.125,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.005635717240832727,
+      "pitch_deg": 12.0,
+      "front_rpm_per_motor": 2816.9014709015273,
+      "rear_rpm_per_motor": 7.078355724806664e-05,
+      "vtail_deg": -16.06996688227684
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 16.75,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.0069956334956677736,
+      "pitch_deg": 11.999999999960753,
+      "front_rpm_per_motor": 2854.008239013496,
+      "rear_rpm_per_motor": 8.188096795865966e-05,
+      "vtail_deg": -14.157405919999517
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 16.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.007338902628306431,
+      "pitch_deg": 12.0,
+      "front_rpm_per_motor": 3191.233110414484,
+      "rear_rpm_per_motor": 1686.3621296464364,
+      "vtail_deg": -13.68820381221848
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 15.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.006625885910765314,
+      "pitch_deg": 12.0,
+      "front_rpm_per_motor": 3531.100390435964,
+      "rear_rpm_per_motor": 1952.3586103556286,
+      "vtail_deg": -8.651467094361974
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 12.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.00535327259907963,
+      "pitch_deg": 12.0,
+      "front_rpm_per_motor": 4204.687292864623,
+      "rear_rpm_per_motor": 1701.2525059973657,
+      "vtail_deg": 13.306010357880172
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 6.69077950035865,
+      "front_rpm_per_motor": 4554.916469123484,
+      "rear_rpm_per_motor": 4590.353682083531,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "physical_gap_closure": [],
+    "usable_gap_closure": [
+     {
+      "front_tilt_deg": 71.71875,
+      "airspeed_mps": 11.4375,
+      "gap_top_mps": 11.6875,
+      "gap_bottom_mps": 11.1875,
+      "limiting_constraints": "stall_margin"
+     }
+    ]
+   }
+  },
+  "+5": {
+   "flight_path_deg": 5.0,
+   "metrics": {
+    "hover_wing_vertical_share": -0.23751120142252174,
+    "physical_min_speed_at_0deg_mps": 15.4375,
+    "physical_max_speed_at_90deg_mps": 27.0625,
+    "physical_max_speed_mps": 45.6875,
+    "physical_mean_width_mps": 35.46527777777778,
+    "physical_min_width_mps": 27.0625,
+    "physical_points": 174,
+    "physical_hover": true,
+    "physical_connected": true,
+    "usable_min_speed_at_0deg_mps": 18.0,
+    "usable_max_speed_at_90deg_mps": 16.625,
+    "usable_max_speed_mps": 39.875,
+    "usable_mean_width_mps": 25.006944444444443,
+    "usable_min_width_mps": 16.625,
+    "usable_points": 126,
+    "usable_hover": true,
+    "usable_connected": true
+   },
+   "vortex_ring_flags": [
+    {
+     "airspeed_mps": 8.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.26278105696984927,
+     "pitch_deg": 24.999999999999993,
+     "usable": false
+    },
+    {
+     "airspeed_mps": 10.0,
+     "front_tilt_deg": 50.0,
+     "rotor": "rear",
+     "descent_flow_ratio": 0.35063629942697283,
+     "pitch_deg": 24.99999999919955,
+     "usable": false
+    }
+   ],
+   "max_descent_flow_ratio_low_edgewise": 0.35063629942697283,
+   "boundaries": {
+    "physical_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 42.875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.006493119530973185,
+      "pitch_deg": 6.364262249493931,
+      "front_rpm_per_motor": 5694.999971316361,
+      "rear_rpm_per_motor": 0.0418317674517652,
+      "vtail_deg": -7.658332861853591
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 43.125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005338867317246675,
+      "pitch_deg": 6.175166303479922,
+      "front_rpm_per_motor": 5694.99998814734,
+      "rear_rpm_per_motor": 1.416816305662512,
+      "vtail_deg": -7.087988121200432
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 43.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005187661110762331,
+      "pitch_deg": 5.9524118249829,
+      "front_rpm_per_motor": 5694.999732300639,
+      "rear_rpm_per_motor": 1.0492671343835305,
+      "vtail_deg": -6.440941136156886
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 44.5,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.006434066618196348,
+      "pitch_deg": 5.703655402129887,
+      "front_rpm_per_motor": 5694.9994795864195,
+      "rear_rpm_per_motor": 4.512248299879788,
+      "vtail_deg": -5.718101020763022
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 45.25,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rotor_off",
+      "residual_beyond_boundary": 0.005931321507438459,
+      "pitch_deg": 5.445954046516414,
+      "front_rpm_per_motor": 5694.999999698292,
+      "rear_rpm_per_motor": 3.824602905010599,
+      "vtail_deg": -4.895116164222953
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 45.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005092991330558665,
+      "pitch_deg": 5.677577376659671,
+      "front_rpm_per_motor": 5694.999999258982,
+      "rear_rpm_per_motor": 5387.063226220485,
+      "vtail_deg": -9.840117646637829
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 45.5,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005603634775270332,
+      "pitch_deg": 5.405894938689991,
+      "front_rpm_per_motor": 5694.771975173476,
+      "rear_rpm_per_motor": 5400.795265437382,
+      "vtail_deg": -8.697922888938225
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 43.3125,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005667065291520233,
+      "pitch_deg": 5.1704650026100305,
+      "front_rpm_per_motor": 5694.936386043946,
+      "rear_rpm_per_motor": 5402.1427588486595,
+      "vtail_deg": -7.4599594823917155
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 37.0,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.005665486349305298,
+      "pitch_deg": 5.114359236935753,
+      "front_rpm_per_motor": 5694.920008594323,
+      "rear_rpm_per_motor": 5400.721527598207,
+      "vtail_deg": -6.2477207649501985
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 27.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_limit+rear_rpm_limit",
+      "residual_beyond_boundary": 0.00504813466308978,
+      "pitch_deg": 5.299840585927036,
+      "front_rpm_per_motor": 5694.99327669346,
+      "rear_rpm_per_motor": 5402.540667774638,
+      "vtail_deg": -5.1958051433249475
+     }
+    ],
+    "physical_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 15.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel",
+      "residual_beyond_boundary": 0.006065343990116123,
+      "pitch_deg": 21.108731462014415,
+      "front_rpm_per_motor": 3450.8629088769467,
+      "rear_rpm_per_motor": 785.8360815316038,
+      "vtail_deg": -21.97312690760891
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 14.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_travel+pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005132526415152917,
+      "pitch_deg": 24.999999942640002,
+      "front_rpm_per_motor": 3606.2865762058314,
+      "rear_rpm_per_motor": 335.61507715143813,
+      "vtail_deg": -21.999999980130955
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 13.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.007453730362100033,
+      "pitch_deg": 24.995778450028247,
+      "front_rpm_per_motor": 3733.9927420971117,
+      "rear_rpm_per_motor": 1465.04158302349,
+      "vtail_deg": -20.66164383296566
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 13.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005566754869109085,
+      "pitch_deg": 24.99999313710785,
+      "front_rpm_per_motor": 3811.4784949552295,
+      "rear_rpm_per_motor": 1398.7195987477453,
+      "vtail_deg": -14.668801808740769
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 12.125,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.005215265154478784,
+      "pitch_deg": 24.999999999999996,
+      "front_rpm_per_motor": 4027.6333744674384,
+      "rear_rpm_per_motor": 1464.1964381232676,
+      "vtail_deg": -4.42801219719013
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 2.5625,
+      "status": "boundary_found",
+      "limiting_constraints": "pitch_attitude_bound",
+      "residual_beyond_boundary": 0.0051711343880249845,
+      "pitch_deg": 24.999999994769922,
+      "front_rpm_per_motor": 4740.768531219644,
+      "rear_rpm_per_motor": 4374.298093319486,
+      "vtail_deg": 10.839427648937356
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 19.56054863268741,
+      "front_rpm_per_motor": 4684.809417550663,
+      "rear_rpm_per_motor": 4526.789102682391,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 12.900110530369561,
+      "front_rpm_per_motor": 4602.502954802054,
+      "rear_rpm_per_motor": 4566.324121624246,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 6.69077950035865,
+      "front_rpm_per_motor": 4554.916469123484,
+      "rear_rpm_per_motor": 4590.353682083531,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "usable_upper": [
+     {
+      "front_tilt_deg": 0.0,
+      "region": 0,
+      "max_airspeed_mps": 37.625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005750269909455562,
+      "pitch_deg": 7.036803614548059,
+      "front_rpm_per_motor": 5125.4999999997035,
+      "rear_rpm_per_motor": 0.0011163668405715014,
+      "vtail_deg": -8.362102508205375
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "region": 0,
+      "max_airspeed_mps": 37.9375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.00632235699194304,
+      "pitch_deg": 6.8138027140243524,
+      "front_rpm_per_motor": 5125.499994614844,
+      "rear_rpm_per_motor": 9.770561479119076e-05,
+      "vtail_deg": -7.724468775671361
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "region": 0,
+      "max_airspeed_mps": 38.4375,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.006143940116403182,
+      "pitch_deg": 6.561665788707635,
+      "front_rpm_per_motor": 5125.499999492558,
+      "rear_rpm_per_motor": 0.0003306732698224562,
+      "vtail_deg": -7.012991915745104
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "region": 0,
+      "max_airspeed_mps": 39.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005687628757905572,
+      "pitch_deg": 6.287024905731012,
+      "front_rpm_per_motor": 5125.499999491704,
+      "rear_rpm_per_motor": 2.6399057056531176e-06,
+      "vtail_deg": -6.218538050541347
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "region": 0,
+      "max_airspeed_mps": 39.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.0059896514009022345,
+      "pitch_deg": 5.9987210686850565,
+      "front_rpm_per_motor": 5125.499999491187,
+      "rear_rpm_per_motor": 0.0011227072959675937,
+      "vtail_deg": -5.320215100446621
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "region": 0,
+      "max_airspeed_mps": 39.875,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rotor_off",
+      "residual_beyond_boundary": 0.005562104872211022,
+      "pitch_deg": 5.719816905572719,
+      "front_rpm_per_motor": 5125.499999490358,
+      "rear_rpm_per_motor": 0.0004609877084907019,
+      "vtail_deg": -4.246292215461717
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 0,
+      "max_airspeed_mps": 7.875,
+      "status": "boundary_found",
+      "limiting_constraints": "vtail_reserve+stall_margin",
+      "residual_beyond_boundary": 0.011325766914820097,
+      "pitch_deg": 19.16403333746639,
+      "front_rpm_per_motor": 4484.133603822275,
+      "rear_rpm_per_motor": 3781.050233997974,
+      "vtail_deg": -1.1021685434057426e-10
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "region": 1,
+      "max_airspeed_mps": 39.0625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005029899760995291,
+      "pitch_deg": 6.009473923121821,
+      "front_rpm_per_motor": 5125.499999496618,
+      "rear_rpm_per_motor": 4862.476243672314,
+      "vtail_deg": -9.404274062323125
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "region": 0,
+      "max_airspeed_mps": 36.5,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005581956472331846,
+      "pitch_deg": 5.864338821785131,
+      "front_rpm_per_motor": 5125.499999497671,
+      "rear_rpm_per_motor": 4862.476241087063,
+      "vtail_deg": -8.186037399635971
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "region": 0,
+      "max_airspeed_mps": 29.75,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.00548069167853444,
+      "pitch_deg": 6.18827200175879,
+      "front_rpm_per_motor": 5125.499999505796,
+      "rear_rpm_per_motor": 4862.476243677268,
+      "vtail_deg": -7.190342815532845
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "region": 0,
+      "max_airspeed_mps": 16.625,
+      "status": "boundary_found",
+      "limiting_constraints": "front_rpm_headroom+rear_rpm_headroom",
+      "residual_beyond_boundary": 0.005116723783059965,
+      "pitch_deg": 2.9564731805726274,
+      "front_rpm_per_motor": 5125.4999996571005,
+      "rear_rpm_per_motor": 4862.476243743932,
+      "vtail_deg": -0.7784481190494903
+     }
+    ],
+    "usable_lower": [
+     {
+      "front_tilt_deg": 0.0,
+      "min_airspeed_mps": 18.0,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+vtail_reserve",
+      "residual_beyond_boundary": 0.005203948760680734,
+      "pitch_deg": 16.39850463222193,
+      "front_rpm_per_motor": 3447.3808444411725,
+      "rear_rpm_per_motor": 1.9421675175315738e-06,
+      "vtail_deg": -16.999999994270418
+     },
+     {
+      "front_tilt_deg": 10.0,
+      "min_airspeed_mps": 17.1875,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.0056445542144342165,
+      "pitch_deg": 17.0,
+      "front_rpm_per_motor": 3403.5492848354143,
+      "rear_rpm_per_motor": 0.0002938408375497241,
+      "vtail_deg": -16.447891226764284
+     },
+     {
+      "front_tilt_deg": 20.0,
+      "min_airspeed_mps": 16.75,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.006514945786845403,
+      "pitch_deg": 16.999999999999577,
+      "front_rpm_per_motor": 3399.326705519518,
+      "rear_rpm_per_motor": 0.00034842304462966855,
+      "vtail_deg": -14.390020359094848
+     },
+     {
+      "front_tilt_deg": 30.0,
+      "min_airspeed_mps": 16.25,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.006962678874802595,
+      "pitch_deg": 16.99999999988639,
+      "front_rpm_per_motor": 3426.52125856782,
+      "rear_rpm_per_motor": 1.7033072020113506e-08,
+      "vtail_deg": -11.784753088780212
+     },
+     {
+      "front_tilt_deg": 40.0,
+      "min_airspeed_mps": 15.625,
+      "status": "boundary_found",
+      "limiting_constraints": "rear_rotor_off+stall_margin",
+      "residual_beyond_boundary": 0.00668301386865752,
+      "pitch_deg": 16.999999998952273,
+      "front_rpm_per_motor": 3503.1568837763816,
+      "rear_rpm_per_motor": 0.0006454605907609726,
+      "vtail_deg": -8.10747381725068
+     },
+     {
+      "front_tilt_deg": 50.0,
+      "min_airspeed_mps": 14.6875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.005348857314168556,
+      "pitch_deg": 16.999999996192955,
+      "front_rpm_per_motor": 3699.0414198875565,
+      "rear_rpm_per_motor": 0.0007098847056481172,
+      "vtail_deg": -1.550421838887668
+     },
+     {
+      "front_tilt_deg": 60.0,
+      "min_airspeed_mps": 12.875,
+      "status": "boundary_found",
+      "limiting_constraints": "stall_margin",
+      "residual_beyond_boundary": 0.00595752817906203,
+      "pitch_deg": 17.0,
+      "front_rpm_per_motor": 4222.573007038969,
+      "rear_rpm_per_motor": 1259.4281677119427,
+      "vtail_deg": 13.097580880241065
+     },
+     {
+      "front_tilt_deg": 70.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 12.900110530369561,
+      "front_rpm_per_motor": 4602.502954802054,
+      "rear_rpm_per_motor": 4566.324121624246,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 80.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 6.69077950035865,
+      "front_rpm_per_motor": 4554.916469123484,
+      "rear_rpm_per_motor": 4590.353682083531,
+      "vtail_deg": 0.0
+     },
+     {
+      "front_tilt_deg": 90.0,
+      "min_airspeed_mps": 0.0,
+      "status": "trims_at_zero_speed",
+      "limiting_constraints": "",
+      "pitch_deg": 0.7581062786868348,
+      "front_rpm_per_motor": 4540.751125305286,
+      "rear_rpm_per_motor": 4599.735888697761,
+      "vtail_deg": 0.0
+     }
+    ],
+    "physical_gap_closure": [],
+    "usable_gap_closure": [
+     {
+      "front_tilt_deg": 62.265625,
+      "airspeed_mps": 11.625,
+      "gap_top_mps": 11.875,
+      "gap_bottom_mps": 11.375,
+      "limiting_constraints": "stall_margin"
+     }
+    ]
+   }
+  }
+ }
+}

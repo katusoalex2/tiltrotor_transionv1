@@ -81,7 +81,7 @@ def rotor_thrust_coefficients(aircraft, vx, climb, pitch, tilt, *, symbolic=Fals
 
 
 def longitudinal_loads(
-    aircraft: AircraftParameters, low_speed_full_load_mps=0.5, *, exact_kinematics=False,
+    aircraft: AircraftParameters, low_speed_full_load_mps=0.5, *, exact_kinematics=False, diagnostics=False,
 ) -> ca.Function:
     """Return acceleration, pitch moment, and flow angles for symmetric flight.
 
@@ -93,6 +93,8 @@ def longitudinal_loads(
     control = ca.SX.sym("control", 4)
     vx, climb, _height, pitch, pitch_rate = ca.vertsplit(state)
     tilt, front_omega, rear_omega, tail = ca.vertsplit(control)
+    front_omega = ca.fmin(ca.fmax(front_omega, 0), aircraft.rotor_omega_limit)
+    rear_omega = ca.fmin(ca.fmax(rear_omega, 0), aircraft.rotor_omega_limit)
     front_xz = np.array([pos[:3:2] for pos in aircraft.motor_positions if pos[3]])
     rear_x = [pos[0] for pos in aircraft.motor_positions if not pos[3]]
     if len(front_xz) != 2 or len(rear_x) != 2:
@@ -203,13 +205,19 @@ def longitudinal_loads(
     f_up = front * ca.cos(tilt - pitch) + rear * ca.cos(pitch) + earth_up(body_x, body_z)
     wing_lift_up = earth_up(*wing["lift_body"])
     wing_drag_up = earth_up(*wing["drag_body"])
-    return ca.Function("longitudinal_loads", [state, control], [ca.vertcat(
+    output = ca.vertcat(
         fx / aircraft.mass, f_up / aircraft.mass - aircraft.gravity, moment,
         alpha, alpha_eff, front, rear, front_arm - rear_arm * ca.cos(tilt), lift,
         wing_lift_up, wing_drag_up,
         earth_up(tail_x, tail_z),
         wing_moment, front_moment, rear_moment, tail_moment,
-    )])
+    )
+    if diagnostics:
+        output = ca.vertcat(output, body_x + front * ca.sin(tilt),
+                            body_z - front * ca.cos(tilt) - rear,
+                            wing["drag"], tail_lift / tail_cosine, tail_drag,
+                            earth_up(rotor_x, rotor_z), earth_up(fuselage_x, fuselage_z))
+    return ca.Function("longitudinal_loads", [state, control], [output])
 
 
 def optimize_trajectory(
@@ -310,6 +318,7 @@ def optimize_trajectory(
         rear_change = needed * ca.cos(control[0])
         front_coefficient, rear_coefficient = rotor_thrust_coefficients(
             aircraft, vx, climb, pitch, control[0], symbolic=True,
+            front_omega=limits.front_omega, rear_omega=limits.rear_omega,
         )
         front_max = 2 * front_coefficient * limits.front_omega**2
         rear_max = 2 * rear_coefficient * limits.rear_omega**2
@@ -361,15 +370,12 @@ def optimize_trajectory(
     control_change = ca.diff(u_scaled, 1, 1) / dt
     extra_cost = 0
     if margin_objective:
-        omega = u[1:3, :]
-        kv = aircraft.motor_kv_rpm_per_volt
-        current = aircraft.motor_no_load_current_a + aircraft.propeller_torque_coefficient_nm_s2_rad2 * omega**2 * kv / RPM_PER_RAD_S
-        voltage = omega * RPM_PER_RAD_S / kv + aircraft.motor_resistance_ohm * current
-        power = 2 * ca.sum1(voltage * current) / aircraft.esc_efficiency
+        # Cubic normalized rotor speed is a control-effort proxy; no electrical data is required.
+        effort = ca.sum2(ca.sum1((u[1:3, :] / aircraft.thrust_reference_omega)**3))
         peak_loss = opti.variable()
         opti.subject_to(peak_loss >= 0)
         opti.subject_to(peak_loss >= -x[2, :])
-        extra_cost = 35 * peak_loss + 0.3 * ca.sum2(power) / 20 + 4 * ca.sumsqr(x_scaled[4, :]) + ca.sumsqr(u_scaled[3, :])
+        extra_cost = 35 * peak_loss + 0.3 * effort + 4 * ca.sumsqr(x_scaled[4, :]) + ca.sumsqr(u_scaled[3, :])
     opti.minimize(
         8.0 * ca.sumsqr(x_scaled[2, :]) + 0.3 * ca.sumsqr(x_scaled[1, :])
         + 1.0 * ca.sumsqr(x_scaled[4, :]) + 2.0 * ca.sumsqr(control_change)

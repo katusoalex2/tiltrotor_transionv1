@@ -1,0 +1,6 @@
+casadi==3.8.2
+matplotlib==3.11.2
+numpy==2.5.4
+PyYAML==6.0.3
+scipy==1.18.1
+pytest==9.2.0

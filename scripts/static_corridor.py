@@ -21,13 +21,13 @@ Control margins of the usable corridor (defaults in brackets):
 
 Every corridor point is a steady trim of the full aircraft model (rotors with
 in-plane drag, wing with rotor slipstream, fuselage drag, V-tail in the wing
-wake, RPM and electrical limits). Aircraft inputs come from
-"UAM Configurations/aircraft.yaml".
+wake, and RPM limits). Aircraft inputs come from
+"config/aircraft.yaml".
 
-Results are written to figures/transition_study/ (a climb or descent run to a
+Results are written to results/static_trim/ (a climb or descent run to a
 subfolder such as flight_path_+5deg/):
     static_corridor.png        trimmable and usable corridors with their boundaries
-    trim_maps.png              trim schedule maps (pitch, RPM, V-tail, current, wing share, pitch authority)
+    trim_maps.png              trim schedule maps (pitch, RPM, V-tail, thrust, wing share, pitch authority)
     static_corridor.csv        every grid point: physical trim, scheduled trim, margins
     trim_schedule.csv          the scheduled (tail-centred) trim on the regular grid, for gain scheduling
     upper_boundary.csv         maximum trimmable speed per rotor angle and what limits it
@@ -40,10 +40,8 @@ subfolder such as flight_path_+5deg/):
 import argparse
 import csv
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -125,6 +123,14 @@ def print_results(folder):
         return False
 
     summary = json.loads(paths["summary.json"].read_text(encoding="utf-8"))
+    if summary.get("status") == "hover_thrust_insufficient":
+        hover = summary["hover_thrust_check"]
+        print()
+        print("STATIC CORRIDOR BLOCKED BY HOVER THRUST LIMIT")
+        print(f"  Aircraft weight: {hover['weight_n']:.1f} N")
+        print(f"  Available thrust at the configured RPM limits: {hover['max_total_thrust_n']:.1f} N")
+        print("  No corridor grid was generated. Any pre-existing grid/figure files are from an earlier configuration.")
+        return False
     grid = read_csv(paths["static_corridor.csv"])
     upper, lower = by_angle(read_csv(folder / "upper_boundary.csv")), by_angle(read_csv(folder / "lower_boundary.csv"))
     usable_upper = by_angle(read_csv(folder / "usable_upper_boundary.csv"))
@@ -221,16 +227,15 @@ def output_folder(quick, flight_path_deg):
 
 
 def open_figures(folder):
+    from scripts.result_viewer import open_result
+
     for name in ("static_corridor.png", "trim_maps.png"):
         figure = folder / name
         if not figure.exists():
             print(f" Figure not found: {figure}")
             continue
         print(f" Opening {figure} ...")
-        if hasattr(os, "startfile"):
-            os.startfile(figure)  # Windows: opens in the default image viewer
-        else:
-            webbrowser.open(figure.as_uri())
+        open_result(figure)
 
 
 def main():

@@ -135,7 +135,7 @@ def wing_loads_with_slipstream(
         (rear_fraction, u, w - rear_induced),
     )
     force_x = force_z = moment = lift_up = drag_up = 0.0
-    lift_total = 0.0
+    lift_total = drag_total = 0.0
     alphas = []
     for fraction, local_u, local_w in parts:
         local_speed_squared = local_u**2 + local_w**2
@@ -154,6 +154,7 @@ def wing_loads_with_slipstream(
         force_z = force_z + lift_z + drag_z
         moment = moment + q_area * mean_chord * (cm_zero + cm_slope * local_alpha)
         lift_total = lift_total + lift
+        drag_total = drag_total + drag
         alphas.append(local_alpha)
         lift_up = lift_up + _vector(lift_x, lift_z)
         drag_up = drag_up + _vector(drag_x, drag_z)
@@ -161,7 +162,7 @@ def wing_loads_with_slipstream(
     washed_alpha = (front_fraction * alphas[1] + rear_fraction * alphas[2]) / washed if washed > 0 else alphas[0]
     return {
         "force_x": force_x, "force_z": force_z, "moment_coefficient_term": moment,
-        "lift": lift_total, "freestream_alpha": alphas[0], "slipstream_alpha": washed_alpha,
+        "lift": lift_total, "drag": drag_total, "freestream_alpha": alphas[0], "slipstream_alpha": washed_alpha,
         "front_induced": front_induced, "rear_induced": rear_induced,
         "lift_body": lift_up, "drag_body": drag_up,
     }

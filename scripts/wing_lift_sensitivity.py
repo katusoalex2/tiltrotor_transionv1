@@ -1,16 +1,20 @@
 """Sweep transition speed-envelope sensitivity to wing lift and rotor thrust."""
 
+import argparse
 import csv
 from pathlib import Path
 import sys
 
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.configuration.aircraft_parameters import load_aircraft_parameters
 from src.dynamics.transition import transition_speed_envelope
 from src.dynamics.nacelle import tilt_deg_from_deflection_deg
+from scripts.result_viewer import open_result, result_destination
 
 
 def wing_lift_thrust_sensitivity(
@@ -86,7 +90,7 @@ def write_sensitivity_csv(result, path):
     """Write one row per lift/thrust assumption and tilt sample."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as file:
+    with result_destination(path) as destination, destination.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow([
             "lift_scale",
@@ -113,15 +117,20 @@ def write_sensitivity_csv(result, path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-open", action="store_true", help="save the CSV without opening it")
+    args = parser.parse_args()
     aircraft = load_aircraft_parameters()
     result = wing_lift_thrust_sensitivity(aircraft)
-    output_path = Path("figures") / "wing_lift_thrust_sensitivity.csv"
+    output_path = PROJECT_ROOT / "results" / "wing_lift_thrust_sensitivity.csv"
     write_sensitivity_csv(result, output_path)
     print(f"Saved {output_path}")
     print(
         "Sensitivity model: quasi-steady speed envelope with scaled CLmax "
         "and estimated per-rotor thrust; not measured aircraft performance."
     )
+    if not args.no_open:
+        open_result(output_path)
 
 
 if __name__ == "__main__":

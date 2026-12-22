@@ -1,0 +1,10 @@
+speed_limit_fraction,rpm_limit_basis,assumed_front_rpm_limit,assumed_rear_rpm_limit,status,feasible,max_front_rotor_rpm,max_rear_rotor_rpm,minimum_front_rpm_margin,minimum_rear_rpm_margin,final_speed_mps,minimum_altitude_m,maximum_altitude_loss_m,failure_reason
+1.0,fraction_of_wind_tunnel_rpm_ceiling,5695.0,5402.751382397676,solved,True,4625.803638377217,4629.52825851135,1069.1963616227831,773.2231238863269,20.0,100.0,0.0,
+0.9,fraction_of_wind_tunnel_rpm_ceiling,5125.5,4862.476244157909,solved,True,4625.804119130036,4628.276874956749,499.69588086996373,234.19936920115924,20.000000099993432,100.0,0.0,
+0.8,fraction_of_wind_tunnel_rpm_ceiling,4556.0,4322.2011059181405,solver_failed,False,,,,,,,,No feasible hover trim satisfies pitch-moment balance
+0.7,fraction_of_wind_tunnel_rpm_ceiling,3986.4999999999995,3781.9259676783727,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 125.31 N is below aircraft weight 140.09 N
+0.6,fraction_of_wind_tunnel_rpm_ceiling,3417.0,3241.6508294386053,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 92.07 N is below aircraft weight 140.09 N
+0.55,fraction_of_wind_tunnel_rpm_ceiling,3132.2500000000005,2971.513260318722,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 77.36 N is below aircraft weight 140.09 N
+0.54,fraction_of_wind_tunnel_rpm_ceiling,3075.3,2917.485746494745,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 74.57 N is below aircraft weight 140.09 N
+0.53,fraction_of_wind_tunnel_rpm_ceiling,3018.3500000000004,2863.4582326707687,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 71.84 N is below aircraft weight 140.09 N
+0.5,fraction_of_wind_tunnel_rpm_ceiling,2847.5,2701.375691198838,infeasible_hover_thrust,False,,,,,,,,maximum hover rotor support 63.93 N is below aircraft weight 140.09 N

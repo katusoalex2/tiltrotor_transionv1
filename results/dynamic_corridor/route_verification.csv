@@ -1,0 +1,7 @@
+route_id,run,status,reason,transition_time_s,max_height_error_m,time_in_usable_fraction
+0,forward_20,verified,,25.59,0.32820951200243087,1.0
+1,forward_25,verified,,29.84,0.42285751738751287,1.0
+2,forward_35,verified,,38.160000000000004,0.3979548129936177,1.0
+3,back_20,verified,,30.14,0.10477276427815241,1.0
+4,back_25,verified,,34.33,0.4070215730878175,1.0
+5,back_35,verified,,47.34,0.44285154210449207,1.0

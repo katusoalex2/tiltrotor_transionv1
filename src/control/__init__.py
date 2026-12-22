@@ -6,6 +6,14 @@ from src.control.architecture import ControlLawArchitecture
 from src.control.mission import MissionManager, MissionProfile, Waypoint, WaypointSequencer
 from src.control.transition_observer import TransitionStateEstimate, TransitionStateObserver
 from src.control.envelope_protection import EnvelopeProtection, ProtectedReference
+from src.control.px4_mirror import (
+    AttitudeRateController,
+    DynamicControlAllocator,
+    PX4ControlMirror,
+    QuadchuteLimits,
+    TiltrotorStateMachine,
+    VtolFlightMode,
+)
 
 __all__ = [
     "GuidanceController",
@@ -21,4 +29,10 @@ __all__ = [
     "TransitionStateObserver",
     "EnvelopeProtection",
     "ProtectedReference",
+    "AttitudeRateController",
+    "DynamicControlAllocator",
+    "PX4ControlMirror",
+    "QuadchuteLimits",
+    "TiltrotorStateMachine",
+    "VtolFlightMode",
 ]

@@ -1,0 +1,81 @@
+{
+ "gust": {
+  "start_s": 1.0,
+  "max_amplitude_mps": 5.0,
+  "first_probe_mps": 2.0,
+  "resolution_mps": 0.25,
+  "durations_s": [
+   1.0,
+   2.0,
+   4.0
+  ],
+  "directions": [
+   "headwind",
+   "tailwind",
+   "up",
+   "down"
+  ],
+  "recovery_s": 6.0
+ },
+ "pass_limits": {
+  "pitch_limit_deg": 25.0,
+  "height_limit_m": 3.0,
+  "stall": "angle of attack above the stall angle for more than 0.5 s at or above the stall-check speed (transition_study.stall_check_speed)",
+  "stall_dwell_s": 0.5,
+  "lost_control_pitch_deg": 60.0,
+  "lost_control_height_m": 20.0,
+  "recovered_height_m": 1.0,
+  "recovered_speed_mps": 1.0,
+  "stall_check_speed_mps": 7.893170173037253
+ },
+ "controller": "scheduled PID + allocation (src/control/scheduled_pid.py)",
+ "speeds_mps": [
+  0.0,
+  4.0,
+  8.0,
+  12.0,
+  16.0,
+  20.0,
+  24.0,
+  28.0,
+  32.0,
+  36.0,
+  40.0,
+  44.0,
+  48.0
+ ],
+ "elevations_deg": [
+  0.0,
+  10.0,
+  20.0,
+  30.0,
+  40.0,
+  50.0,
+  60.0,
+  70.0,
+  80.0,
+  90.0
+ ],
+ "headline": {
+  "cells_tolerating_2_mps": 71,
+  "cells_tolerating_3.5_mps": 62,
+  "cells_tolerating_5_mps": 53,
+  "cells": 75,
+  "median_tolerated_mps": 5.0,
+  "flown_runs": 1269,
+  "failed_runs": 239,
+  "limiting_reasons": {
+   "height": 7,
+   "lost_control": 10,
+   "not_recovered": 3,
+   "pitch": 2
+  },
+  "pitch_rate_at_max_gust_deg_s": {
+   "amplitude_mps": 5.0,
+   "cells_passing": 53,
+   "median": 23.892619551678905,
+   "p95": 41.526758337989044,
+   "max": 43.12039735894382
+  }
+ }
+}

@@ -1,0 +1,570 @@
+{
+ "trials_per_level": 3,
+ "cruise_mps": 25.0,
+ "pre_roll_s": 5.0,
+ "ranges": {
+  "mass_factor": [
+   0.9,
+   1.1
+  ],
+  "cg_forward_m": [
+   -0.03,
+   0.03
+  ],
+  "inertia_factor": [
+   0.8,
+   1.5
+  ],
+  "thrust_factor": [
+   0.9,
+   1.1
+  ],
+  "lift_slope_factor": [
+   0.9,
+   1.1
+  ],
+  "stall_shift_deg": [
+   -2.0,
+   2.0
+  ],
+  "wing_drag_factor": [
+   0.8,
+   1.2
+  ],
+  "download_cd90": [
+   0.8,
+   1.6
+  ],
+  "downwash_factor": [
+   0.5,
+   1.3
+  ],
+  "tail_pressure_ratio": [
+   0.85,
+   0.95
+  ],
+  "fuselage_diameter_factor": [
+   0.9,
+   1.1
+  ]
+ },
+ "pass_criteria": {
+  "pitch_limit_deg": 25.0,
+  "height_limit_m": 3.0,
+  "stall": "angle of attack above the stall angle for more than 0.5 s at or above the stall-check speed (transition_study.stall_check_speed)",
+  "stall_dwell_s": 0.5,
+  "lost_control_pitch_deg": 60.0,
+  "lost_control_height_m": 20.0
+ },
+ "turbulence": {
+  "light": {
+   "sigma_u_mps": 1.064881436101872,
+   "sigma_w_mps": 0.7716660000000001,
+   "length_u_m": 262.7941371659983,
+   "length_w_m": 100.0
+  },
+  "moderate": {
+   "sigma_u_mps": 2.129762872203744,
+   "sigma_w_mps": 1.5433320000000001,
+   "length_u_m": 262.7941371659983,
+   "length_w_m": 100.0
+  }
+ },
+ "groups": {
+  "forward_calm": {
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 3,
+   "hover_capable_pass_rate": 1.0,
+   "lost_control": 0,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {},
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    6.147726504846283,
+    6.166542278129633,
+    6.168632919605561
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.49007009328147433,
+    0.912850631131593,
+    0.959826246448273
+   ],
+   "transition_time_s_p5_p50_p95": [
+    29.741000000000003,
+    29.75,
+    29.957000000000004
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    7.603879213941826,
+    7.772534329232857,
+    7.791273786487416
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    17.111810988588218,
+    17.546750316328822,
+    17.5950769083
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "stall_shift_deg",
+      1.0
+     ],
+     [
+      "mass_factor",
+      -0.5
+     ],
+     [
+      "cg_forward_m",
+      -0.5
+     ],
+     [
+      "inertia_factor",
+      0.5
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      1.0
+     ],
+     [
+      "inertia_factor",
+      -1.0
+     ],
+     [
+      "wing_drag_factor",
+      1.0
+     ],
+     [
+      "downwash_factor",
+      -1.0
+     ]
+    ]
+   }
+  },
+  "forward_light": {
+   "trials": 3,
+   "passed": 2,
+   "pass_rate": 0.6666666666666666,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 2,
+   "hover_capable_pass_rate": 0.6666666666666666,
+   "lost_control": 0,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {
+    "not completed": 1
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    7.364301479596984,
+    14.91423890971596,
+    15.753120846395847
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.26999999999999424,
+    0.2999999999999936
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.7350458162625984,
+    1.0470995696025127,
+    1.0817722088625032
+   ],
+   "transition_time_s_p5_p50_p95": [
+    30.767000000000003,
+    32.63,
+    34.493
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    23.300228839689602,
+    64.84254712556985,
+    69.45836026844545
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    242.4656163348987,
+    272.6422859605564,
+    275.99524925229616
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "cg_forward_m",
+      -1.0
+     ],
+     [
+      "thrust_factor",
+      1.0
+     ],
+     [
+      "lift_slope_factor",
+      -1.0
+     ],
+     [
+      "download_cd90",
+      -1.0
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "cg_forward_m",
+      -1.0
+     ],
+     [
+      "thrust_factor",
+      1.0
+     ],
+     [
+      "lift_slope_factor",
+      -1.0
+     ],
+     [
+      "download_cd90",
+      -1.0
+     ]
+    ]
+   }
+  },
+  "forward_moderate": {
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 0,
+   "hover_capable_pass_rate": 0.0,
+   "lost_control": 1,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {
+    "lost control": 1,
+    "not completed": 2
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    9.510193036207173,
+    9.510193036207173,
+    9.510193036207173
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    1.1535028586305032,
+    1.3721873997686984,
+    1.3964856821173868
+   ],
+   "transition_time_s_p5_p50_p95": [
+    36.95,
+    36.95,
+    36.95
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    38.09382475333361,
+    57.88421080957079,
+    60.083142593597145
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    240.72662209133705,
+    366.0379384939067,
+    379.96141809419225
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ]
+   }
+  },
+  "back_calm": {
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 3,
+   "hover_capable_pass_rate": 1.0,
+   "lost_control": 0,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {},
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    8.872613861999628,
+    8.884704858263097,
+    8.886048302292371
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    0.3955511375625633,
+    0.4466266597942621,
+    0.4523017178200064
+   ],
+   "transition_time_s_p5_p50_p95": [
+    34.214,
+    34.52,
+    34.529
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    7.29539234719371,
+    8.459413861999206,
+    8.588749585866484
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    18.021736487535577,
+    18.985993808020098,
+    19.093133510296155
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "mass_factor",
+      -1.0
+     ],
+     [
+      "inertia_factor",
+      1.0
+     ],
+     [
+      "wing_drag_factor",
+      -1.0
+     ],
+     [
+      "downwash_factor",
+      1.0
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      -1.0
+     ],
+     [
+      "inertia_factor",
+      1.0
+     ],
+     [
+      "wing_drag_factor",
+      -1.0
+     ],
+     [
+      "downwash_factor",
+      1.0
+     ]
+    ]
+   }
+  },
+  "back_light": {
+   "trials": 3,
+   "passed": 1,
+   "pass_rate": 0.3333333333333333,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 1,
+   "hover_capable_pass_rate": 0.3333333333333333,
+   "lost_control": 2,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {
+    "lost control": 2
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    10.600559232582484,
+    10.600559232582484,
+    10.600559232582484
+   ],
+   "stall_time_s_p50_p95_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "max_height_error_m_p50_p95_max": [
+    1.2870801625142576,
+    1.2870801625142576,
+    1.2870801625142576
+   ],
+   "transition_time_s_p5_p50_p95": [
+    34.86,
+    34.86,
+    34.86
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    10.809708382344883,
+    10.809708382344883,
+    10.809708382344883
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    71.04117571136125,
+    71.04117571136125,
+    71.04117571136125
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ]
+   }
+  },
+  "back_moderate": {
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "hover_capable_trials": 3,
+   "hover_capable_passed": 0,
+   "hover_capable_pass_rate": 0.0,
+   "lost_control": 3,
+   "lost_control_without_usable_hover": 0,
+   "failed_without_usable_hover": 0,
+   "failure_reasons": {
+    "lost control": 3
+   },
+   "statistics_over": "trials under control (lost-control trials excluded)",
+   "max_alpha_deg_p50_p95_max": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "stall_time_s_p50_p95_max": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "max_height_error_m_p50_p95_max": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "transition_time_s_p5_p50_p95": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "max_pitch_rate_deg_s_p50_p95_max": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "max_pitch_accel_deg_s2_p50_p95_max": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "rank_correlation_drivers": {
+    "max_alpha_deg": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ],
+    "max_height_error_m": [
+     [
+      "mass_factor",
+      NaN
+     ],
+     [
+      "cg_forward_m",
+      NaN
+     ],
+     [
+      "inertia_factor",
+      NaN
+     ],
+     [
+      "thrust_factor",
+      NaN
+     ]
+    ]
+   }
+  }
+ }
+}

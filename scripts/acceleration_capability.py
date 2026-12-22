@@ -25,7 +25,7 @@ zero, only while speeding up. Every point is a trim; no optimiser is used.
 The trims start from the static-corridor grid (run static_corridor.py first for
 the fastest search; without it the default seeds are used).
 
-Outputs in figures/transition_study/acceleration/ (quick/ for --quick):
+Outputs in results/acceleration/ (quick/ for --quick):
     acceleration_capability.png   largest and smallest usable acceleration maps
     dynamic_corridor.png          the static corridor inside the accelerating and decelerating corridors
     acceleration_capability.csv   per cell: both limits for both corridors, what limits them and the
@@ -35,11 +35,10 @@ Outputs in figures/transition_study/acceleration/ (quick/ for --quick):
 
 import argparse
 import csv
+from contextlib import nullcontext
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -50,7 +49,7 @@ import numpy as np
 
 from scripts import transition_study as study
 
-FOLDER = study.OUTPUT / "acceleration"
+FOLDER = study.RESULTS / "acceleration"
 ACCEL_LIMIT = 8.0      # m/s^2 searched each way (about 0.8 g)
 COARSE_STEP = 0.5      # m/s^2 between march points
 RESOLUTION = 0.1       # m/s^2 bisection resolution (the trim tolerance is 0.05 m/s^2)
@@ -251,7 +250,7 @@ def run(quick, workers):
     print(f"Acceleration capability: {len(speeds)} speeds x {len(elevations)} rotor angles on "
           f"{pool_size} worker(s)...", flush=True)
     started = time.perf_counter()
-    with study.ProcessPoolExecutor(max_workers=pool_size) as pool:
+    with (study.ProcessPoolExecutor(max_workers=pool_size) if pool_size > 1 else nullcontext()) as pool:
         rows = study.run_tasks(cell_task, tasks, pool_size, pool=pool,
                                on_done=study._progress_printer(True, len(tasks), "cells",
                                                                every=max(1, len(tasks) // 10)))
@@ -259,7 +258,8 @@ def run(quick, workers):
         if retries:
             print(f"  retrying {len(retries)} cells from their neighbours' ranges...", flush=True)
             index = {(row["airspeed_mps"], row["front_tilt_deg"]): i for i, row in enumerate(rows)}
-            for retried in study.run_tasks(cell_task, retries, pool_size, pool=pool):
+            for retried in study.run_tasks(cell_task, retries, pool_size, pool=pool,
+                                             on_done=study._progress_printer(True, len(retries), "retry cells")):
                 old = rows[index[(retried["airspeed_mps"], retried["front_tilt_deg"])]]
                 for kind in KINDS:
                     if np.isfinite(retried[f"{kind}_max_accel_mps2"]) and not np.isfinite(
@@ -328,7 +328,12 @@ def _static_boundaries():
     path = study.OUTPUT / "summary.json"
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8")).get("boundaries")
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("aircraft_signature") != study.aircraft_signature(study.load_aircraft_parameters()):
+        return None
+    if summary.get("status") != "static_corridor":
+        return None
+    return summary.get("boundaries")
 
 
 def plot(folder, rows, quick):
@@ -476,6 +481,8 @@ def _numeric_rows(path):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Largest and smallest acceleration at every corridor cell.")
     parser.add_argument("--quick", action="store_true", help="4 m/s x 10 deg grid")
     parser.add_argument("--show", action="store_true",
@@ -499,7 +506,7 @@ def main():
         for name in ("acceleration_capability.png", "dynamic_corridor.png"):
             figure = folder / name
             if figure.exists():
-                os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+                open_result(figure)
 
 
 if __name__ == "__main__":

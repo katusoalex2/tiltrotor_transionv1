@@ -27,7 +27,7 @@ stopped there.
 A cell tolerates an amplitude when every direction and duration passes at it; the
 gust-tolerant corridor at an amplitude is the set of such cells.
 
-Outputs in figures/transition_study/dynamic/gusts/ (quick/ for --quick):
+Outputs in results/gust_cells/ (quick/ for --quick):
     gust_corridor.png        largest tolerated gust per cell, overall and per direction
     gust_pitch_rate.png      peak body pitch rate per cell in the 5 m/s gusts, overall and per direction
                              (roll and yaw rates are zero by construction in this longitudinal model)
@@ -40,10 +40,8 @@ Outputs in figures/transition_study/dynamic/gusts/ (quick/ for --quick):
 import argparse
 import csv
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +57,7 @@ from scripts.stability_margins import hold_reference, usable_cells
 from src.simulation.runner import simulate
 from src.wind import OneMinusCosineGust
 
-FOLDER = study.OUTPUT / "dynamic" / "gusts"
+FOLDER = study.RESULTS / "gust_cells"
 HEIGHT_M = 100.0
 GUST_START_S = 1.0
 RECOVERY_S = 6.0
@@ -437,6 +435,8 @@ def _read_rows(path):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Gust-tolerant corridor (dynamic corridor case 3).")
     parser.add_argument("--quick", action="store_true", help="4 m/s x 10 deg grid")
     parser.add_argument("--show", action="store_true", help="only print the last saved results")
@@ -451,12 +451,13 @@ def main():
             return
         summary, rows = json.loads(path.read_text(encoding="utf-8")), _read_rows(folder / "gust_cells.csv")
     else:
+        study.ensure_static_study(workers=args.workers)
         summary, rows, folder = run(args.quick, args.workers)
     print_results(summary, rows, folder)
     for name in ("gust_corridor.png", "gust_pitch_rate.png"):
         figure = folder / name
         if not args.no_open and figure.exists():
-            os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+            open_result(figure)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,27 @@
+# Research-mirror defaults. These are not PX4 airframe parameters.
+tiltrotor_state_machine:
+  transition_airspeed_mps: 15.0
+  return_airspeed_mps: 12.0
+  phase_one_duration_s: 5.0
+  phase_two_duration_s: 3.0
+  backtransition_duration_s: 4.0
+  hover_elevation_deg: 90.0
+  transition_elevation_deg: 45.0
+  cruise_elevation_deg: 0.0
+  quadchute:
+    minimum_airspeed_mps: 8.0
+    maximum_pitch_deg: 45.0
+    maximum_body_rate_deg_s: 120.0
+    maximum_altitude_loss_m: 5.0
+    transition_timeout_s: 20.0
+
+rate_controller:
+  fw_reference_airspeed_mps: 18.0
+  mc_torque_limit_nm: [3.0, 3.0, 1.5]
+  fw_torque_limit_nm: [2.5, 3.0, 1.0]
+  allocation_priority: [roll, pitch, yaw, thrust]
+
+notes:
+  - Limits are research defaults and require aircraft-specific calibration.
+  - Transition blend and quad-chute logic are PX4-inspired approximations.
+  - No control or tuning value is approved for flight use.

@@ -17,6 +17,7 @@ from scipy.optimize import least_squares
 
 from src.dynamics.state import AircraftState
 from src.dynamics.frames import rotation_earth_to_body
+from src.dynamics.rotor import thrust_at_speed_and_inflow
 from src.dynamics.tiltrotor import GRAVITY, TiltrotorDynamics
 from src.configuration.aircraft_parameters import (
     AircraftParameters,
@@ -199,7 +200,8 @@ def transition_speed_envelope(
         rear_pair_max_thrust + front_pair_max_thrust * np.cos(tilt_rad)
     )
     max_forward_rotor = max_thrust_per_rotor * n_tilting * np.sin(tilt_rad)
-    wing_lift_required = np.maximum(mass * gravity - max_vertical_rotor, 0.0)
+    support_deficit = mass * gravity - max_vertical_rotor
+    wing_lift_required = np.where(support_deficit > 1e-12 * mass * gravity, support_deficit, 0.0)
     minimum_stall_speed = np.sqrt(
         2.0 * wing_lift_required / (rho * wing_area * cl_max)
     )
@@ -211,9 +213,11 @@ def transition_speed_envelope(
     discriminant = max_forward_rotor**2 - 4.0 * parasite_drag_factor * induced_drag_factor
     feasible = discriminant >= 0.0
     root = np.sqrt(np.maximum(discriminant, 0.0))
-    lower_drag_speed = np.sqrt(
-        np.maximum((max_forward_rotor - root) / (2.0 * parasite_drag_factor), 0.0)
-    )
+    # Rationalized root avoids cancellation near zero required wing lift.
+    lower_drag_speed = np.sqrt(np.divide(
+        2.0 * induced_drag_factor, max_forward_rotor + root,
+        out=np.zeros_like(root), where=(max_forward_rotor + root) > 0.0,
+    ))
     upper_speed = np.sqrt(
         np.maximum((max_forward_rotor + root) / (2.0 * parasite_drag_factor), 0.0)
     )
@@ -1152,12 +1156,21 @@ def constrained_transition_corridor(
     )
     front_rpm = np.asarray(stability["trim_front_motor_rpm"], dtype=float)
     rear_rpm = np.asarray(stability["trim_rear_motor_rpm"], dtype=float)
-    front_thrust_per_rotor = dynamics.rotor.k_thrust * (
-        front_rpm * 2.0 * np.pi / 60.0
-    ) ** 2
-    rear_thrust_per_rotor = dynamics.rotor.k_thrust * (
-        rear_rpm * 2.0 * np.pi / 60.0
-    ) ** 2
+    front_omega = front_rpm * 2.0 * np.pi / 60.0
+    rear_omega = rear_rpm * 2.0 * np.pi / 60.0
+    if dynamics.rotor.wind_tunnel_thrust:
+        pitch = np.deg2rad(stability["trim_alpha_deg"])
+        front_inflow = speed_grid * np.sin(np.deg2rad(tilts)[np.newaxis, :] - pitch)
+        rear_inflow = -speed_grid * np.sin(pitch)
+        front_thrust_per_rotor = thrust_at_speed_and_inflow(
+            dynamics.rotor.wind_tunnel_thrust, front_omega, dynamics.rotor.reference_omega, front_inflow,
+        )
+        rear_thrust_per_rotor = thrust_at_speed_and_inflow(
+            dynamics.rotor.wind_tunnel_thrust, rear_omega, dynamics.rotor.reference_omega, rear_inflow,
+        )
+    else:
+        front_thrust_per_rotor = dynamics.rotor.k_thrust * front_omega**2
+        rear_thrust_per_rotor = dynamics.rotor.k_thrust * rear_omega**2
     model_max_thrust = dynamics.rotor.k_thrust * dynamics.rotor.max_omega**2
     front_thrust_limit = min(max_thrust_per_rotor, model_max_thrust)
     rear_thrust_limit = front_thrust_limit * (1.0 - rear_thrust_reserve_fraction)

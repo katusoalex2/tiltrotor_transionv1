@@ -7,6 +7,7 @@ Structure (all demands are increments about the scheduled trim):
     steady allocation   [a_x, a_z, 0] -> [d pitch, d front, d rear, d tail]
         (the pitch attitude is used as a force effector: it tilts the thrust in hover and
          sets the wing angle of attack in wing-borne flight; the pitch moment stays balanced)
+    attitude protection limits pitch and reallocates the remaining steady demand to the actuators
     pitch loop   q'_dem = Kp (theta_cmd - theta) - Kq q + Ki int(theta_cmd - theta)
     moment allocation   [0, 0, q'_dem] -> [d front, d rear, d tail]   (forces unchanged)
     command = scheduled trim + steady increment + moment increment, clipped to the actuator limits
@@ -60,11 +61,10 @@ class PIDGains:
     pitch_d: float = 8.0          # 1/s
     pitch_i: float = 5.0          # 1/s^3
     pitch_limit_deg: float = 20.0           # pitch command limit (attitude limit minus reserve)
-    # Angle-of-attack protection on the pitch command. It sits between the corridor's trim limit
-    # (stall 15 deg - 3 deg margin = 12 deg) and the stall, so a trim on the corridor edge leaves
-    # the loops room to regulate instead of holding the pitch command at the protection (the
-    # scheduled trim reaches 12.9 deg at the corridor's low-speed edge).
-    alpha_limit_deg: float | None = 13.5
+    # Reserve three degrees of incidence margin at the commanded attitude. Rotor and tail
+    # allocation must compensate when the pitch command is constrained.
+    alpha_limit_deg: float | None = 12.0
+    alpha_blend_start_mps: float = 4.0
     alpha_protection_speed_mps: float = 8.0
     # |int e_V| (m), |int e_h| (m s), |int e_theta| (rad s). Sized so the integrators can cancel the
     # steady trim error of an aircraft off the nominal model: over the Monte Carlo error ranges (mass
@@ -166,13 +166,28 @@ class ScheduledPIDController:
         a_x = r.get("acceleration_mps2", 0.0) + g.speed_p * e_speed + g.speed_i * z[0]
         a_z = (r.get("vertical_acceleration_mps2", 0.0) + g.height_p * e_height + g.height_d * e_climb
                + g.height_i * z[1])
-        steady = scaled_min_norm(effectiveness, np.array([a_x, a_z, 0.0]), self.steady_scale)
+        demand = np.array([a_x, a_z, 0.0])
+        steady = scaled_min_norm(effectiveness, demand, self.steady_scale)
         pitch_cmd = trim[0] + steady[0]
-        high = np.deg2rad(g.pitch_limit_deg)
-        if g.alpha_limit_deg is not None and m["airspeed_mps"] >= g.alpha_protection_speed_mps:
-            high = min(high, m["air_path_rad"] + np.deg2rad(g.alpha_limit_deg))
-        pitch_limited = not -np.deg2rad(g.pitch_limit_deg) <= pitch_cmd <= high
-        pitch_cmd = float(np.clip(pitch_cmd, -np.deg2rad(g.pitch_limit_deg), high))
+        attitude_limit = np.deg2rad(g.pitch_limit_deg)
+        low, high = -attitude_limit, attitude_limit
+        if g.alpha_limit_deg is not None and m["forward_airspeed_mps"] > 0:
+            blend = float(np.clip((m["airspeed_mps"] - g.alpha_blend_start_mps)
+                                  / max(g.alpha_protection_speed_mps - g.alpha_blend_start_mps, 1e-6), 0, 1))
+            blend = blend * blend * (3 - 2 * blend)
+            alpha_limit = np.deg2rad(g.alpha_limit_deg)
+            protected_low = np.clip(m["air_path_rad"] - alpha_limit, low, high)
+            protected_high = np.clip(m["air_path_rad"] + alpha_limit, low, high)
+            low = (1 - blend) * low + blend * protected_low
+            high = (1 - blend) * high + blend * protected_high
+        pitch_limited = not low <= pitch_cmd <= high
+        pitch_cmd = float(np.clip(pitch_cmd, low, high))
+        if pitch_limited:
+            # Reallocate the forces and steady pitch moment with the achievable attitude.
+            # Keeping the original rotor increments would assume the discarded wing lift.
+            steady[0] = pitch_cmd - trim[0]
+            residual = demand - effectiveness[:, 0] * steady[0]
+            steady[1:] = scaled_min_norm(effectiveness[:, 1:], residual, self.moment_scale)
         e_pitch = pitch_cmd - m["pitch_rad"]
         pitch_accel = g.pitch_p * e_pitch - g.pitch_d * m["pitch_rate_rad_s"] + g.pitch_i * z[2]
         moment = scaled_min_norm(effectiveness[:, 1:], np.array([0.0, 0.0, pitch_accel]), self.moment_scale)

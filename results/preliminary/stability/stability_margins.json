@@ -1,0 +1,46 @@
+{
+ "requirements": {
+  "gain_margin_db": 6.0,
+  "phase_margin_deg": 45.0
+ },
+ "settle_s": 15.0,
+ "speeds_mps": [
+  0.0,
+  4.0,
+  8.0,
+  12.0,
+  16.0,
+  20.0,
+  24.0,
+  28.0,
+  32.0,
+  36.0,
+  40.0,
+  44.0,
+  48.0
+ ],
+ "elevations_deg": [
+  0.0,
+  10.0,
+  20.0,
+  30.0,
+  40.0,
+  50.0,
+  60.0,
+  70.0,
+  80.0,
+  90.0
+ ],
+ "controller": "scheduled PID + allocation (src/control/scheduled_pid.py)",
+ "headline": {
+  "cells": 75,
+  "stable": 75,
+  "meet_requirements": 75,
+  "not_settled": 0,
+  "held_at_a_limit": [],
+  "open_loop_unstable_cells": 44,
+  "worst_phase_margin_deg": 49.554985733888515,
+  "worst_gain_margin_db": 7.870411370104989,
+  "lowest_damping": 0.3951573536334134
+ }
+}

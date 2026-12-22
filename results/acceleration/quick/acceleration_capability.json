@@ -1,0 +1,66 @@
+{
+ "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+ "control_margins": {
+  "rpm_headroom": 0.1,
+  "vtail_reserve_deg": 5.0,
+  "pitch_reserve_deg": 5.0,
+  "stall_margin_deg": 3.0,
+  "stall_check_weight_fraction": 0.25,
+  "pitch_accel_rad_s2": 1.0
+ },
+ "definition": "quasi-steady trim along a level path: forces give the acceleration, pitch moment balanced, pitch rate zero",
+ "search": {
+  "limit_mps2": 8.0,
+  "coarse_step_mps2": 0.5,
+  "resolution_mps2": 0.1
+ },
+ "speeds_mps": [
+  0.0,
+  4.0,
+  8.0,
+  12.0,
+  16.0,
+  20.0,
+  24.0,
+  28.0,
+  32.0,
+  36.0,
+  40.0,
+  44.0,
+  48.0,
+  52.0,
+  56.0,
+  60.0
+ ],
+ "elevations_deg": [
+  0.0,
+  10.0,
+  20.0,
+  30.0,
+  40.0,
+  50.0,
+  60.0,
+  70.0,
+  80.0,
+  90.0
+ ],
+ "headline": {
+  "cells": 160,
+  "usable_static_cells": 75,
+  "usable_accelerating_only_cells": 16,
+  "usable_decelerating_only_cells": 51,
+  "trimmable_cells_any_acceleration": 152,
+  "largest_usable_acceleration": {
+   "airspeed_mps": 0.0,
+   "front_tilt_deg": 60.0,
+   "usable_max_accel_mps2": 5.9375,
+   "usable_max_limit": "rear_rpm_headroom"
+  },
+  "largest_usable_deceleration": {
+   "airspeed_mps": 60.0,
+   "front_tilt_deg": 50.0,
+   "usable_min_accel_mps2": -4.59375,
+   "usable_min_limit": "no_trim_within_margins"
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "scenario": "wind_tunnel",
+  "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+  "mass_kg": 14.28,
+  "component_mass_sum_kg": 14.28,
+  "wind_tunnel_thrust_table_preserved": [
+    [
+      0,
+      67.3
+    ],
+    [
+      5,
+      65.5
+    ],
+    [
+      10,
+      60.9
+    ],
+    [
+      15,
+      55.3
+    ],
+    [
+      20,
+      48.8
+    ]
+  ],
+  "rotor_max_thrust_caps_n": [
+    67.3,
+    67.3,
+    67.3,
+    67.3
+  ],
+  "simulation_duration_s": 12.26,
+  "stop_reason": "lost_control_stop",
+  "final_mode": "TRANSITION_TO_MC",
+  "final_airspeed_mps": 27.588863810427423,
+  "final_tilt_elevation_deg": 32.40000000000002,
+  "transition_complete": false,
+  "altitude_loss_m": 20.033159683486588,
+  "altitude_gain_m": 6.576589179666968,
+  "maximum_abs_pitch_deg": 44.497131782026045,
+  "maximum_abs_pitch_rate_deg_s": 32.21040648774337,
+  "allocation_saturated_fraction": 0.08631921824104234,
+  "stall_check_speed_mps": 7.893170173037253,
+  "propulsion_limit_basis": "measured wind-tunnel thrust-vs-inflow curve at reference RPM",
+  "interpretation": "Propulsion uses the wind-tunnel thrust curve and reference RPM."
+}

@@ -6,7 +6,14 @@ setting of a factor (or descent and climb). Lower/descent lines are also
 dashed, so the cases never differ by colour alone.
 """
 
+import sys
+from pathlib import Path
+
 import numpy as np
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.corridor_plots import (
     AXIS_LINE, GRIDLINE, INK, INK_SECONDARY, _style, corridor_outline, describe_limit, save_figure,
@@ -197,3 +204,7 @@ def plot_flight_path_corridors(path, cases, *, title):
 
 __all__ = ["draw_corridor", "label_pocket", "save_figure", "plot_sensitivity_boundaries", "plot_tornado",
            "plot_flight_path_corridors", "describe_limit"]
+
+
+if __name__ == "__main__":
+    print("Run corridor_sensitivity.py or climb_descent_corridor.py to generate the study figures.")

@@ -2,14 +2,15 @@
 
 No trajectory optimisation is performed. Every corridor point is a steady
 longitudinal trim of the full rigid-body model (rotors with in-plane drag,
-wing with rotor slipstream, fuselage drag, V-tail in the wing wake, RPM and
-electrical limits), in level flight or along a fixed flight-path angle.
+measured wind-tunnel thrust-vs-inflow, wing with rotor slipstream, fuselage drag,
+V-tail in the wing wake, and reference-RPM limit), in level flight or along a
+fixed flight-path angle, using the wind-tunnel thrust curve.
 
-Outputs (figures/transition_study/):
+Outputs (results/static_trim/):
 * the physical (trimmable) corridor and its upper/lower boundaries,
 * the usable corridor: trims that keep control margins (RPM headroom, V-tail
   and pitch reserve, wing stall margin, pitch acceleration in both directions),
-* a trim schedule over the grid (tail-centred trim, currents, wing share,
+* a trim schedule over the grid (tail-centred trim, wing share,
   pitch authority) for gain scheduling, and trim maps of it.
 
 Boundaries are located by trim continuation and bisection. Grid columns and
@@ -30,6 +31,7 @@ import hashlib
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -45,7 +47,7 @@ from src.dynamics.nacelle import (
     tilt_deg_from_deflection_deg, tilt_deg_from_deflection_rad,
 )
 from src.dynamics.state import AircraftState
-from src.dynamics.transition import assess_rotor_electrical_point, solve_longitudinal_trim
+from src.dynamics.transition import solve_longitudinal_trim
 from src.dynamics.transition_trajectory import (
     RPM_PER_RAD_S,
     TransitionLimits,
@@ -54,7 +56,8 @@ from src.dynamics.transition_trajectory import (
 )
 
 
-OUTPUT = Path(__file__).resolve().parents[1] / "figures" / "transition_study"
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+OUTPUT = RESULTS / "static_trim"
 TARGET_SPEED = 30.0
 DURATION = 32.0
 TRIM_TOLERANCE = 0.005
@@ -63,18 +66,8 @@ GRID_SPEEDS_MPS = range(0, 61)  # covers the upper boundary (max ~59 m/s)
 
 
 def study_limits(aircraft):
-    """Derate the predicted loaded RPM with all four motors at equal speed."""
-    lower, upper = 0.0, aircraft.estimated_motor_rpm
-    for _ in range(38):
-        rpm = (lower + upper) / 2
-        point = assess_rotor_electrical_point(np.full(4, rpm), aircraft.electrical_parameters)
-        if not point["assessed"]:
-            raise ValueError(f"Missing electrical parameters: {point['missing_parameters']}")
-        if point["feasible"]:
-            lower = rpm
-        else:
-            upper = rpm
-    front_omega = 0.90 * lower / RPM_PER_RAD_S
+    """Use measured wind-tunnel reference RPM as the ceiling, without electrical derating."""
+    front_omega = aircraft.rotor_omega_limit
     return TransitionLimits(
         front_omega=front_omega,
         rear_omega=front_omega * np.sqrt(1.0 - aircraft.rear_thrust_reserve_fraction),
@@ -88,7 +81,7 @@ def aircraft_signature(aircraft):
 
 
 def hover_thrust_check(aircraft, limits):
-    """Estimate hover thrust at the configured electrical and reserve limits."""
+    """Estimate hover support from the static wind-tunnel thrust at reference RPM."""
     if not aircraft.wind_tunnel_thrust or len(aircraft.wind_tunnel_thrust) == 0:
         raise ValueError("Wind tunnel thrust data is required for hover check")
     
@@ -104,7 +97,7 @@ def hover_thrust_check(aircraft, limits):
         "max_total_thrust_n": max_total_thrust_n,
         "thrust_per_motor_n": static_thrust_per_motor,
         "unrestricted_total_thrust_n": 4 * static_thrust_per_motor,
-        "data_source": "wind tunnel static maximum with provisional squared-RPM scaling",
+        "data_source": "wind-tunnel static thrust at reference RPM; electrical limits excluded",
         "reference_rpm": aircraft.thrust_reference_omega * RPM_PER_RAD_S,
     }
 
@@ -198,18 +191,10 @@ MAX_SEARCH_STARTS = 6  # grid cells tried as starting points of one boundary sea
 TAIL_PREFERENCE = 0.02  # weight of the neutral-V-tail preference used for the trim schedule
 
 
-def rotor_electrical(aircraft, trim):
-    """Electrical operating point of the four motors at a trim (pairs at equal speed)."""
-    return assess_rotor_electrical_point(
-        [trim["front_motor_rpm"]] * 2 + [trim["rear_motor_rpm"]] * 2, aircraft.electrical_parameters,
-    )
-
-
 def trim_cell(aircraft, dynamics, limits, speed, tilt, seeds=(), *, flight_path=0.0, acceleration=0.0):
-    """Trim one point and apply the electrical check used by the corridor grid."""
+    """Trim one point against measured-thrust, aerodynamic, and control limits."""
     trim = trim_point(dynamics, limits, speed, tilt, seeds, flight_path=flight_path, acceleration=acceleration)
-    electrical = rotor_electrical(aircraft, trim)
-    return bool(trim["feasible"] and electrical["feasible"]), trim, electrical
+    return bool(trim["feasible"]), trim, {}
 
 
 def active_constraints(aircraft, limits, trim, electrical, *, tolerance=0.005, flight_path=0.0):
@@ -230,8 +215,6 @@ def active_constraints(aircraft, limits, trim, electrical, *, tolerance=0.005, f
     if pitch >= high - 0.05 or pitch <= low + 0.05:
         at_attitude_limit = abs(pitch) >= limits.pitch_limit_deg - 0.05
         active.append("pitch_attitude_bound" if at_attitude_limit else "stall_alpha_bound")
-    if not electrical["feasible"]:
-        active.append("electrical_limit")
     return active
 
 
@@ -415,17 +398,16 @@ MARGIN_NAMES = {
 def usable_cell(aircraft, dynamics, limits, margins, speed, tilt, seeds=(), *, flight_path=0.0, acceleration=0.0):
     """Tail-centred trim within the usable limits, plus its pitch authority.
 
-    Returns (usable, trim, info). ``info`` holds the electrical point, the
-    nose-up/nose-down authority and the list of margins that are not met.
+    Returns (usable, trim, info). ``info`` holds the nose-up/nose-down authority
+    and the list of margins that are not met.
     """
     tight, _stall_active = usable_limits(aircraft, limits, margins, speed)
     trim = trim_point(dynamics, tight, speed, tilt, seeds, tail_preference=TAIL_PREFERENCE, flight_path=flight_path,
                       acceleration=acceleration)
-    electrical = rotor_electrical(aircraft, trim)
-    info = {"electrical": electrical, "nose_up_nm": np.nan, "nose_down_nm": np.nan, "violations": []}
-    if not (trim["feasible"] and electrical["feasible"]):
+    info = {"nose_up_nm": np.nan, "nose_down_nm": np.nan, "violations": []}
+    if not trim["feasible"]:
         names = [MARGIN_NAMES.get(name, name)
-                 for name in active_constraints(aircraft, tight, trim, electrical, flight_path=flight_path)]
+                 for name in active_constraints(aircraft, tight, trim, info, flight_path=flight_path)]
         info["violations"] = names or ["no_trim_within_margins"]
         return False, trim, info
     nose_up, nose_down = pitch_authority(aircraft, dynamics, limits, speed, tilt, trim, flight_path=flight_path)
@@ -696,7 +678,8 @@ def _init_context(aircraft, margins, flight_path_deg=0.0):
 def worker_count(workers, tasks):
     if workers is None:
         workers = max(1, (os.cpu_count() or 2) - 1)
-    return max(1, min(int(workers), tasks))
+    platform_limit = 61 if sys.platform == "win32" else tasks
+    return max(1, min(int(workers), tasks, platform_limit))
 
 
 def run_tasks(function, tasks, workers, on_done=None, pool=None):
@@ -728,7 +711,6 @@ def run_tasks(function, tasks, workers, on_done=None, pool=None):
 SCHEDULE_FIELDS = (
     "schedule_pitch_deg", "schedule_front_rpm", "schedule_rear_rpm", "schedule_vtail_deg",
     "schedule_front_pair_thrust_n", "schedule_rear_pair_thrust_n", "wing_vertical_share",
-    "battery_current_a", "battery_power_w", "max_motor_current_a",
     "nose_up_authority_nm", "nose_down_authority_nm",
 )
 
@@ -738,7 +720,7 @@ def _load_state(speed, pitch, flight_path):
     return [speed * np.cos(flight_path), speed * np.sin(flight_path), 0.0, pitch, 0.0]
 
 
-def _physical_row(aircraft, load, speed, tilt_deg, tilt, ok, trim, electrical, flight_path=0.0):
+def _physical_row(aircraft, load, speed, tilt_deg, tilt, ok, trim, flight_path=0.0):
     pitch, front, rear, tail = trim_guess(trim)
     result = np.asarray(load(_load_state(speed, pitch, flight_path), [tilt, front, rear, tail])).ravel()
     return {
@@ -758,11 +740,10 @@ def _physical_row(aircraft, load, speed, tilt_deg, tilt, ok, trim, electrical, f
         "rear_rpm_per_motor": trim["rear_motor_rpm"],
         "vtail_deg": trim["tail_deflection_deg"],
         "tail_travel_remaining_deg": aircraft.vtail_max_deflection_deg - abs(trim["tail_deflection_deg"]),
-        "electrical_pass": electrical["feasible"],
     }
 
 
-def _schedule_row(aircraft, load, speed, tilt, trim, electrical, nose_up, nose_down, flight_path=0.0):
+def _schedule_row(aircraft, load, speed, tilt, trim, nose_up, nose_down, flight_path=0.0):
     pitch, front, rear, tail = trim_guess(trim)
     result = np.asarray(load(_load_state(speed, pitch, flight_path), [tilt, front, rear, tail])).ravel()
     return {
@@ -774,9 +755,6 @@ def _schedule_row(aircraft, load, speed, tilt, trim, electrical, nose_up, nose_d
         "schedule_rear_pair_thrust_n": result[6],
         # Net vertical wing force (lift and drag, incl. slipstream download) as a share of weight.
         "wing_vertical_share": (result[9] + result[10]) / (aircraft.mass * aircraft.gravity),
-        "battery_current_a": electrical["battery_current_a"],
-        "battery_power_w": electrical.get("battery_power_w", np.nan),
-        "max_motor_current_a": electrical["motor_current_a"],
         "nose_up_authority_nm": nose_up,
         "nose_down_authority_nm": nose_down,
         # The clean wing's angle of attack is the pitch angle less the flight-path angle.
@@ -792,8 +770,8 @@ def corridor_column(tilt_deg, speeds):
        retries a failed cell next to a trimmed faster one.
     2. The usable flag: is there a trim within the usable limits (control margins)?
     3. For trimmed cells, the scheduled trim: the tail-centred trim within the
-       physical limits, continued from the previous speed, with its electrical
-       point, wing share and pitch authority. It is the natural trim branch and
+       physical limits, continued from the previous speed, with its rotor
+       thrust, wing share and pitch authority. It is the natural trim branch and
        varies smoothly over the grid. (The trim that meets the margins can differ
        at the corridor edges: where the tail-centred trim breaks a margin, the
        margin check finds a trim with the V-tail deflected to hold, for example,
@@ -825,8 +803,8 @@ def corridor_column(tilt_deg, speeds):
 
     rows, previous_schedule = [], None
     for speed in speeds:
-        ok, trim, electrical = trims[speed]
-        row = _physical_row(aircraft, load, speed, tilt_deg, tilt, ok, trim, electrical, path)
+        ok, trim, _ = trims[speed]
+        row = _physical_row(aircraft, load, speed, tilt_deg, tilt, ok, trim, path)
         if not ok:
             rows.append(row | {name: np.nan for name in SCHEDULE_FIELDS}
                         | {"clean_wing_stalled": False, "usable_with_margins": False, "margin_limits": ""})
@@ -837,16 +815,15 @@ def corridor_column(tilt_deg, speeds):
         # Schedule: the tail-centred trim within the physical limits (see the docstring).
         candidate = trim_point(dynamics, limits, speed, tilt, seeds, tail_preference=TAIL_PREFERENCE,
                                flight_path=path)
-        candidate_electrical = rotor_electrical(aircraft, candidate)
-        if candidate["feasible"] and candidate_electrical["feasible"]:
-            schedule, schedule_electrical = candidate, candidate_electrical
+        if candidate["feasible"]:
+            schedule = candidate
         elif usable:
-            schedule, schedule_electrical = usable_trim, info["electrical"]
+            schedule = usable_trim
         else:
-            schedule, schedule_electrical = trim, electrical
+            schedule = trim
         nose_up, nose_down = pitch_authority(aircraft, dynamics, limits, speed, tilt, schedule, flight_path=path)
         previous_schedule = trim_guess(schedule)
-        rows.append(row | _schedule_row(aircraft, load, speed, tilt, schedule, schedule_electrical, nose_up, nose_down,
+        rows.append(row | _schedule_row(aircraft, load, speed, tilt, schedule, nose_up, nose_down,
                                         path)
                     | {"usable_with_margins": bool(usable), "margin_limits": "+".join(info["violations"])})
     return rows
@@ -939,8 +916,12 @@ def corridor_boundaries(aircraft, corridor, elevations_deg=BOUNDARY_ELEVATIONS_D
         print(f"  boundaries: {len(tasks)} searches on {workers} worker(s)", flush=True)
     report = _progress_printer(progress, len(tasks), "boundary searches", every=20)
     boundaries = _collect_boundaries(run_tasks(_boundary_task, tasks, workers, report, pool))
-    return _store_closures(boundaries, run_tasks(_closure_task, _closure_tasks(setup, boundaries), workers,
-                                                 None, pool))
+    closure_tasks = _closure_tasks(setup, boundaries)
+    if progress:
+        print(f"  checking {len(closure_tasks)} corridor gap closures...", flush=True)
+    closures = run_tasks(_closure_task, closure_tasks, workers,
+                         _progress_printer(progress, len(closure_tasks), "gap closures"), pool)
+    return _store_closures(boundaries, closures)
 
 
 def corridor_cases(setups, speeds, tilts_deg, elevations_deg, *, workers=None, progress=False):
@@ -953,7 +934,7 @@ def corridor_cases(setups, speeds, tilts_deg, elevations_deg, *, workers=None, p
     column_tasks = [(setups[name], tilt, speeds) for name in names for tilt in tilts]
     column_owners = [name for name in names for _tilt in tilts]
     workers = worker_count(workers, len(column_tasks))
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with (ProcessPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()) as pool:
         if progress:
             print(f"  trim grids: {len(names)} cases x {len(tilts)} rotor angles x {len(speeds)} speeds "
                   f"on {workers} worker(s)", flush=True)
@@ -976,7 +957,10 @@ def corridor_cases(setups, speeds, tilts_deg, elevations_deg, *, workers=None, p
             by_case[name].append(result)
         collected = {name: _collect_boundaries(by_case[name]) for name in names}
         closure_tasks = [task for name in names for task in _closure_tasks(setups[name], collected[name])]
-        closures = run_tasks(_closure_task, closure_tasks, workers, None, pool)
+        if progress:
+            print(f"  checking {len(closure_tasks)} corridor gap closures...", flush=True)
+        closures = run_tasks(_closure_task, closure_tasks, workers,
+                             _progress_printer(progress, len(closure_tasks), "gap closures"), pool)
     for k, name in enumerate(names):
         _store_closures(collected[name], closures[k * len(CORRIDOR_KINDS):(k + 1) * len(CORRIDOR_KINDS)])
     return {name: (corridors[name], collected[name]) for name in names}
@@ -998,8 +982,6 @@ def trim_schedule_rows(corridor):
             "front_pair_thrust_n": row["schedule_front_pair_thrust_n"],
             "rear_pair_thrust_n": row["schedule_rear_pair_thrust_n"],
             "wing_vertical_share": row["wing_vertical_share"],
-            "battery_current_a": row["battery_current_a"],
-            "battery_power_w": row["battery_power_w"],
             "nose_up_authority_nm": row["nose_up_authority_nm"],
             "nose_down_authority_nm": row["nose_down_authority_nm"],
             "clean_wing_stalled": row["clean_wing_stalled"],
@@ -1047,7 +1029,8 @@ def corridor_metrics(corridor, boundaries, elevations_deg=None):
     metrics = {}
     hover = [row for row in corridor if float(row["front_tilt_deg"]) == 90.0 and float(row["airspeed_mps"]) == 0.0]
     hover_ok = bool(hover) and _truthy(hover[0]["static_trim_found"])
-    metrics["hover_battery_current_a"] = float(hover[0]["battery_current_a"]) if hover_ok else np.nan
+    if hover_ok and "battery_current_a" in hover[0]:
+        metrics["hover_battery_current_a"] = float(hover[0]["battery_current_a"])
     metrics["hover_wing_vertical_share"] = float(hover[0]["wing_vertical_share"]) if hover_ok else np.nan
     speeds = sorted({float(row["airspeed_mps"]) for row in corridor})
     step = float(min(np.diff(speeds))) if len(speeds) > 1 else 1.0
@@ -1351,6 +1334,30 @@ BOUNDARY_FILES = {
 }
 
 
+def ensure_static_study(*, workers=None, require_trim=True):
+    """Regenerate missing or outdated level-flight inputs before a dependent study."""
+    aircraft = load_aircraft_parameters()
+    summary_path = OUTPUT / "summary.json"
+    files = ("static_corridor.csv", "trim_schedule.csv", *BOUNDARY_FILES.values())
+    try:
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        summary = {}
+    current = (summary.get("aircraft_signature") == aircraft_signature(aircraft)
+               and summary.get("flight_path_angle_deg") == 0.0
+               and summary.get("tilt_convention") == TILT_CONVENTION)
+    blocked = current and summary.get("status") == "hover_thrust_insufficient"
+    ready = (current and summary.get("status") == "static_corridor"
+             and "boundaries" in summary and all((OUTPUT / name).is_file() for name in files))
+    if not (ready or blocked):
+        print("Static trim inputs are missing or outdated. Recomputing the full static corridor...", flush=True)
+        main(workers=workers, progress=True)
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if require_trim and summary.get("status") == "hover_thrust_insufficient":
+        raise SystemExit("The configured aircraft has insufficient hover thrust; see the static trim summary.")
+    return summary
+
+
 def main(grid_speeds=GRID_SPEEDS_MPS, grid_tilts=GRID_TILTS_DEG,
          boundary_elevations=BOUNDARY_ELEVATIONS_DEG, *, margins=None, workers=None, progress=False,
          flight_path_deg=0.0):
@@ -1370,6 +1377,8 @@ def main(grid_speeds=GRID_SPEEDS_MPS, grid_tilts=GRID_TILTS_DEG,
         "wind_tunnel_thrust": aircraft.wind_tunnel_thrust,
         "thrust_reference_rpm": aircraft.thrust_reference_omega * RPM_PER_RAD_S,
         "hover_thrust_check": hover,
+        "propulsion_limit_basis": "wind-tunnel thrust-vs-inflow table at reference RPM; no electrical derating",
+        "electrical_limits_used_for_feasibility": False,
         "tilt_convention": TILT_CONVENTION,
         "front_rpm_limit": limits.front_omega * RPM_PER_RAD_S,
         "rear_rpm_limit": limits.rear_omega * RPM_PER_RAD_S,
@@ -1445,4 +1454,6 @@ def main(grid_speeds=GRID_SPEEDS_MPS, grid_tilts=GRID_TILTS_DEG,
 
 
 if __name__ == "__main__":
-    main()
+    from scripts.static_corridor import main as static_main
+
+    static_main()

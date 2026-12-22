@@ -1,0 +1,188 @@
+{
+  "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+  "corridor_status": "static_corridor",
+  "propulsion_limit_basis": "wind-tunnel thrust-vs-inflow curve at measured reference RPM",
+  "propeller": {
+    "reference_rpm": 5695.0,
+    "static_thrust_n": 67.3,
+    "disk_loading_n_m2": 590.3033277579821,
+    "thrust_coefficient_ct": 0.28939706131481163,
+    "wind_tunnel_thrust_table": [
+      [
+        0,
+        67.3
+      ],
+      [
+        5,
+        65.5
+      ],
+      [
+        10,
+        60.9
+      ],
+      [
+        15,
+        55.3
+      ],
+      [
+        20,
+        48.8
+      ]
+    ],
+    "gross_hover_capacity_n": 255.73999999999998,
+    "aircraft_weight_n": 140.0868,
+    "gross_thrust_to_weight": 1.8255824246110266,
+    "hover": {
+      "total_rotor_thrust_n": 173.3741577399328,
+      "front_rpm": 4540.751125305286,
+      "rear_rpm": 4599.735888697762,
+      "gross_thrust_reserve_n": 82.36584226006718,
+      "gross_thrust_reserve_fraction": 0.3220686723237163
+    }
+  },
+  "thrust_coverage": {
+    "trim_points": 752,
+    "trim_points_with_all_active_rotors_in_measured_inflow": 29,
+    "active_rotor_threshold_fraction_of_reference_rpm": 0.05,
+    "measured_inflow_range_mps": [
+      0,
+      20
+    ],
+    "front_equivalent_inflow_max_mps": 45.991597097717246,
+    "share_of_rotor_points_beyond_measured": 0.2822128851540616,
+    "share_of_rotor_points_with_reverse_axial_flow": 0.4740896358543417,
+    "upper_boundary_points": 37,
+    "upper_boundary_points_beyond_measured": 27,
+    "upper_boundary_front_equivalent_inflow_mps": [
+      -0.10109926701487862,
+      46.11673278410516
+    ]
+  },
+  "inertia": {
+    "x": {
+      "configured_kg_m2": 0.8,
+      "radius_of_gyration_ratio": 0.23669053416557545,
+      "typical_ratio": [
+        0.2,
+        0.3
+      ],
+      "typical_inertia_kg_m2": [
+        0.5712,
+        1.2852
+      ],
+      "verdict": "ok"
+    },
+    "y": {
+      "configured_kg_m2": 1.0,
+      "radius_of_gyration_ratio": 0.33078507751560193,
+      "typical_ratio": [
+        0.3,
+        0.4
+      ],
+      "typical_inertia_kg_m2": [
+        0.8225279999999999,
+        1.4622720000000007
+      ],
+      "verdict": "ok"
+    },
+    "z": {
+      "configured_kg_m2": 1.8,
+      "radius_of_gyration_ratio": 0.39448422360929236,
+      "typical_ratio": [
+        0.35,
+        0.45
+      ],
+      "typical_inertia_kg_m2": [
+        1.416933,
+        2.342277
+      ],
+      "verdict": "ok"
+    }
+  },
+  "geometry": {
+    "wing_mean_aerodynamic_chord_m": 0.43333333333333335,
+    "wing_area_m2": 0.8,
+    "effective_static_thrust_coefficient": 0.00018922145230722075,
+    "rotor_rpm_limit": 5695.0
+  },
+  "component_mass_sum_kg": 14.28,
+  "mass_kg": 14.28,
+  "input_validation_status": "provisional mass properties; extrapolated thrust and wash require measurements",
+  "stability": [
+    {
+      "speed_mps": 20.0,
+      "trim_pitch_deg": 9.637196686272242,
+      "trim_vtail_deg": -18.096214700265858,
+      "pitch_stiffness_nm_per_rad": -42.72919014312225,
+      "static_margin_mac": 0.1207014518678643,
+      "static_margin_without_rotor_inplane_and_tail_wake_mac": 0.1842178712324355
+    },
+    {
+      "speed_mps": 25.0,
+      "trim_pitch_deg": 6.067833263888828,
+      "trim_vtail_deg": -15.598661823697572,
+      "pitch_stiffness_nm_per_rad": -66.87675434620338,
+      "static_margin_mac": 0.12012230591704257,
+      "static_margin_without_rotor_inplane_and_tail_wake_mac": 0.18443665145848323
+    },
+    {
+      "speed_mps": 30.0,
+      "trim_pitch_deg": 4.019309721908795,
+      "trim_vtail_deg": -13.287109868257822,
+      "pitch_stiffness_nm_per_rad": -96.40114732317997,
+      "static_margin_mac": 0.11979793294496782,
+      "static_margin_without_rotor_inplane_and_tail_wake_mac": 0.1841089987721203
+    },
+    {
+      "speed_mps": 35.0,
+      "trim_pitch_deg": 2.6041634734646393,
+      "trim_vtail_deg": -9.855523092042645,
+      "pitch_stiffness_nm_per_rad": -131.37774012106158,
+      "static_margin_mac": 0.1196388289586431,
+      "static_margin_without_rotor_inplane_and_tail_wake_mac": 0.1837155940943591
+    },
+    {
+      "speed_mps": 40.0,
+      "trim_pitch_deg": 1.739580566820253,
+      "trim_vtail_deg": -8.282066728514168,
+      "pitch_stiffness_nm_per_rad": -171.681496713202,
+      "static_margin_mac": 0.11960620288220786,
+      "static_margin_without_rotor_inplane_and_tail_wake_mac": 0.18368765919681235
+    }
+  ],
+  "performance": {
+    "hover_download_share_of_weight": 0.23751120142252174,
+    "hover_download_verdict": "CHECK",
+    "minimum_horizontal_thrust_cruise": {
+      "airspeed_mps": 22.0,
+      "horizontal_rotor_thrust_n": 13.810213332338343,
+      "weight_to_horizontal_rotor_thrust": 10.143710066517889,
+      "front_rpm": 3124.6433872894913,
+      "rear_rpm": 0.004747204674304187
+    }
+  },
+  "tail_slipstream": {
+    "vtail_half_span_m": 0.3,
+    "slipstream_inner_edge_m": 0.3092,
+    "contracted_slipstream_inner_edge_m": 0.3649961581839627,
+    "gap_m": 0.009199999999999986,
+    "vtail_in_rotor_slipstream": false
+  },
+  "model_agreement": {
+    "random_states": 1000,
+    "max_difference": 8.526512829121202e-14,
+    "max_acceleration_difference_mps2": 3.552713678800501e-14,
+    "max_pitch_moment_difference_nm": 8.526512829121202e-14,
+    "verdict": "ok"
+  },
+  "optimized_trajectory": {
+    "nodes": 61,
+    "max_acceleration_difference_mps2": 5.950968884338437e-15,
+    "max_pitch_moment_difference_nm": 2.634004125923184e-14,
+    "max_rigid_body_pitch_moment_nm": 2.3753067776577375e-07,
+    "final_airspeed_mps": 20.0,
+    "maximum_altitude_loss_m": 0.0,
+    "verdict": "ok",
+    "scope": "Instantaneous force and moment comparison at zero pitch rate, consistent with quasi-steady optimizer formulation."
+  }
+}

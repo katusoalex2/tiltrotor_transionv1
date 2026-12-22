@@ -20,7 +20,7 @@ in the vortex-ring state. A trim is flagged when a spinning rotor sees
 descent-like axial flow above 0.25 x its hover induced velocity while its
 edgewise speed is below 1.0 x that velocity (a conservative onset region).
 
-Outputs in figures/transition_study/climb_descent/ (quick/ for --quick):
+Outputs in results/climb_descent/ (quick/ for --quick):
     climb_descent.png    both corridors for every flight-path angle
     climb_descent.csv    boundary speeds per angle and rotor elevation
     climb_descent.json   headline numbers, vortex-ring flags and boundaries
@@ -28,10 +28,8 @@ Outputs in figures/transition_study/climb_descent/ (quick/ for --quick):
 
 import argparse
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +40,7 @@ import numpy as np
 
 from scripts import transition_study as study
 
-FOLDER = study.OUTPUT / "climb_descent"
+FOLDER = study.RESULTS / "climb_descent"
 VRS_AXIAL_ONSET = 0.25   # descent-like axial flow / hover induced velocity
 VRS_EDGEWISE_EXIT = 1.0  # edgewise speed / hover induced velocity above which the wake is blown clear
 
@@ -124,13 +122,18 @@ def run(angles, quick, workers):
     with (folder / "climb_descent.json").open("w", encoding="utf-8") as stream:
         json.dump(summary, stream, indent=1, default=float)
 
+    plot_results(summary, folder)
+    return summary, folder
+
+
+def plot_results(summary, folder):
     from scripts.study_plots import plot_flight_path_corridors
 
-    cases = [(float(angle), results[f"{angle:+g}"]["boundaries"]) for angle in sorted(angles)]
+    cases = sorted((float(result["flight_path_deg"]), result["boundaries"])
+                   for result in summary["results"].values())
     plot_flight_path_corridors(folder / "climb_descent.png", cases,
                                title="Static transition corridor while climbing and descending · "
                                      "airspeed along a straight flight path")
-    return summary, folder
 
 
 def _speed(value):
@@ -196,11 +199,13 @@ def print_results(summary, folder):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Static corridors while climbing and descending.")
     parser.add_argument("--angles", type=float, nargs="+", default=[-5.0, 0.0, 5.0],
                         help="flight-path angles in deg (positive = climb)")
     parser.add_argument("--quick", action="store_true", help="10 deg rotor-angle steps")
-    parser.add_argument("--show", action="store_true", help="only print the last saved results")
+    parser.add_argument("--show", action="store_true", help="print the last saved results and redraw the figure")
     parser.add_argument("--no-open", action="store_true", help="do not open the figure")
     parser.add_argument("--workers", type=int, default=None, help="parallel processes (default: CPU cores - 1)")
     args = parser.parse_args()
@@ -211,12 +216,13 @@ def main():
             print("No saved climb/descent results. Run without --show first.")
             return
         summary = json.loads(path.read_text(encoding="utf-8"))
+        plot_results(summary, folder)
     else:
         summary, folder = run(sorted(set(args.angles)), args.quick, args.workers)
     print_results(summary, folder)
     figure = folder / "climb_descent.png"
     if not args.no_open and figure.exists():
-        os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+        open_result(figure)
 
 
 if __name__ == "__main__":

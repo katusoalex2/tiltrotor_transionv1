@@ -1,0 +1,97 @@
+#
+mass: 14.28                      # kg, configured all-up mass
+component_masses_kg:              # provisional estimates; reconcile against component scale measurements
+  wing_structure: 2.20
+  fuselage_and_payload_bay: 1.80
+  booms_nacelles_and_tilt_mechanisms: 1.55
+  vtail_surfaces_and_servos: 0.75
+  four_motor_assemblies_with_wires: 1.44 # KDE5215XF-435: 4 x 0.360 kg including leads/connectors
+  four_propellers: 0.04                 # inherited 4 x prop_mass_kg; actual prop model/weight unconfirmed
+  four_escs_and_mounts: 0.48
+  battery_pack: 1.20
+  avionics_and_wiring: 0.75
+  landing_gear: 0.55
+  payload_and_not_yet_itemized_hardware: 3.52
+inertia_xx: 0.8                 # kg m^2, provisional geometry/mass-budget build-up; confirm by pendulum test
+inertia_yy: 1.0                 # kg m^2. Estimate; was 0.1, a placeholder (radius of gyration 8 cm).
+                                # Component build-up on the configured geometry gives 0.9-1.1 (fuselage
+                                # shell ~45 %, payload/avionics ~30 %, V-tail ~10 %); the radius-of-gyration
+                                # method (R_y = 0.30-0.40 x half fuselage length) gives 0.8-1.5.
+                                # Replace with a measured value (compound/bifilar pendulum).
+inertia_zz: 1.8                  # kg m^2, provisional geometry/mass-budget build-up; confirm by pendulum test
+
+battery_cells: 6                # cells in series (6S)
+cell_voltage_v: 3.7             # assumed voltage per cell; nominal LiPo
+Motor_model: "KDE5215XF-435"
+motor_kv_rpm_per_volt: 435.0
+motor_speed_factor: 1.0         # legacy fallback for models without measured reference RPM
+k_thrust: 1.0e-5                # fallback only; measured curve implies static coefficient 1.8922145e-4 N/(rad/s)^2
+wind_tunnel_reference_rpm: 5695
+wind_tunnel_thrust:             # [inflow speed in m/s, maximum thrust per motor in N]
+  - [0, 67.3]
+  - [5, 65.5]
+  - [10, 60.9]
+  - [15, 55.3]
+  - [20, 48.8]
+# Optional motor/battery hardware metadata, unused by wind-tunnel-based transition studies.
+motor_resistance_ohm: 0.031       # fill from motor specification
+motor_no_load_current_a: 1.4    # fill from motor specification
+motor_continuous_current_a: 72 # fill from motor specification
+rear_thrust_reserve_fraction: 0.1 # fraction of rear-rotor maximum thrust kept unused
+prop_diameter_m: 0.381
+prop_mass_kg: 0.010
+propeller_torque_coefficient_nm_s2_rad2: 7.576859638059278e-6 # calibrated at 5695 RPM and 67.3 N static wind-tunnel thrust for FM=0.65; replace with measured torque data
+prop_pitch_m: 0.1778 # propeller pitch in meters; sets the blade pitch angles of the in-plane force model
+prop_solidity: 0.10            # assumed: blade count x mean chord / (pi x radius); ~0.1 for 2-blade props
+prop_blade_drag_coeff: 0.025   # assumed blade profile drag coefficient (low Reynolds number)
+battery_internal_resistance_ohm: 0.042 # pack resistance under relevant conditions
+battery_capacity_ah: 5.2        # pack capacity in Ah
+battery_c_rating: 50           # continuous/discharge C rating
+battery_continuous_current_a: 260 # pack continuous current limit
+# Propulsion limits for the transition studies come from the wind-tunnel thrust curve.
+max_tilt_rate: 0.35            # rad/s
+tilt_pivot_xz_m: [0.1, 0.0]
+motor_positions:               # x, y, z, tilts
+  - [0.1512, -0.4997, 0.0, true]
+  - [0.1512,  0.4997, 0.0, true]
+  - [-0.1512, -0.4997, 0.0, false]
+  - [-0.1512,  0.4997, 0.0, false]
+
+wingspan: 2.0                  # m, full span
+root_chord: 0.6                # m
+tip_chord: 0.2                 # m
+wing_root_le_x_m: 0.1          # root leading edge relative to CG, m
+wing_tip_le_x_m: 0.05          # tip leading edge relative to CG, m
+fuselage_length_m: 1.6
+fuselage_max_diameter_m: 0.20  # assumed; measure. Sets fuselage drag (Hoerner streamlined body)
+extra_drag_area_m2: 0.0        # CdA of booms, nacelles, landing gear, antennas; fill in if known
+wing_lift_coefficient_zero: 0.1 # assumed; replace with validated aero data
+wing_lift_slope: 4.0           # per radian; assumed
+wing_stall_angle_deg: 15.0     # assumed
+max_pitch_attitude_deg: 25.0   # trim attitude limit (body pitch); separate from wing stall,
+                               # which the post-stall polar models. Set from the flight controller.
+wing_drag_coeff: 0.02           # assumed
+wing_drag_coeff_90: 1.2         # flat-plate drag broadside to the flow (post-stall); assumed, typical finite plate
+oswald_efficiency: 0.8          # assumed
+wing_aerodynamic_center_fraction_mac: 0.25 # quarter-MAC model assumption
+# Mean aerodynamic chord is derived from the configured trapezoid (0.433333 m).
+wing_pitch_moment_zero: -0.05   # assumed
+wing_pitch_moment_slope: 0.0    # per radian about the aerodynamic centre. ~0 by definition of the AC;
+vtail_area: 0.1                # m^2
+vtail_root_le_x_m: -0.6
+vtail_root_chord_m: 0.2
+vtail_tip_le_x_m: -0.5
+vtail_tip_y_m: 0.3
+vtail_tip_z_m: -0.15
+vtail_tip_chord_fraction: 0.5  # assumed by the existing V-tail mesh generator
+vtail_aerodynamic_center_fraction_chord: 0.25 # quarter-chord AC assumption
+vtail_lift_slope: 3.5          # per radian; assumed
+vtail_drag_coeff: 0.015         # assumed
+vtail_aspect_ratio: 4.0
+vtail_oswald_efficiency: 0.8
+vtail_max_lift_coefficient: 1.5 # assumed
+vtail_max_deflection_deg: 23
+vtail_downwash_factor: 1.0     # wing downwash at the tail as a multiple of 2 CL / (pi AR); 0 = none
+vtail_dynamic_pressure_ratio: 0.9 # tail dynamic pressure / freestream (fuselage and wing wake); typical 0.85-0.95
+air_density: 1.225             # kg/m^3
+gravity: 9.81                  # m/s^2

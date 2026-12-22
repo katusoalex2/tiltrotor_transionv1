@@ -70,6 +70,26 @@ def test_allocation_meets_a_reachable_demand_and_ignores_dead_effectors():
     assert du[2] == pytest.approx(0.0)                       # the column with no effect is not used
 
 
+def test_pitch_protection_reallocates_the_lost_wing_lift():
+    from types import SimpleNamespace
+
+    trim = np.array([0.0, 200.0, 200.0, 0.0])
+    effectiveness = np.array([[0, 0.01, 0, 0], [20, 0, 0.01, 0], [0, 0, 0, 10]])
+    tables = SimpleNamespace(lookup=lambda speed, elevation: (trim, effectiveness, 1.0, 1.0))
+    controller = ScheduledPIDController(tables, [0, 0, -1, 0], [600, 600, 1, np.pi / 2])
+    pitch = np.deg2rad(controller.gains.alpha_limit_deg)
+    measurement = {"airspeed_mps": 12.0, "forward_airspeed_mps": 12.0, "elevation_deg": 45.0,
+                   "height_m": 100.0, "climb_rate_mps": 0.0, "air_path_rad": 0.0,
+                   "pitch_rad": pitch, "pitch_rate_rad_s": 0.0}
+    reference = {"speed_mps": 12.0, "height_m": 100.0, "vertical_acceleration_mps2": 6.0,
+                 "tilt_rad": np.pi / 4}
+    command, _, info = controller.law(measurement, reference, np.zeros(3))
+    assert info["pitch_limited"]
+    assert info["pitch_cmd_rad"] == pytest.approx(pitch)
+    achieved = effectiveness @ np.r_[pitch - trim[0], command[:3] - trim[1:]]
+    assert achieved == pytest.approx([0.0, 6.0, 0.0], abs=0.01)
+
+
 def test_controller_holds_hover_and_cruise_and_rejects_a_gust(closed_loop):
     plant, tables, controller, _ = closed_loop
     for speed, elevation, wind in ((0.0, 90.0, OneMinusCosineGust(1.0, 2.0, horizontal_mps=-3.0)),

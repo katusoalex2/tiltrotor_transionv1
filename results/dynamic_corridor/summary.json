@@ -1,0 +1,13 @@
+{
+  "tilt_convention": "90 deg upward (hover), 0 deg forward (cruise)",
+  "status": "verified",
+  "method": "current-signature scheduled-PID closed-loop replays; wind-tunnel thrust-vs-inflow and actuator limits",
+  "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+  "routes_attempted": 6,
+  "routes_verified": 6,
+  "maximum_grid_speed_mps": 35,
+  "witnessed_cells": 127,
+  "grid_cells": 684,
+  "static_points_used": "current-signature static corridor",
+  "dynamic_constraints": "replay pass criteria plus RPM, V-tail, and tilt-rate limits"
+}

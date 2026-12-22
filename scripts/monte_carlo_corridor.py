@@ -36,7 +36,7 @@ average: the corridor is a quasi-steady (trim) map, and in turbulence the instan
 airspeed swings with every gust while the rotor elevation hardly moves, which would
 draw horizontal spikes. The gusts' effect is judged by the pass criteria instead.
 
-Outputs in figures/transition_study/dynamic/monte_carlo/:
+Outputs in results/monte_carlo/:
     monte_carlo_corridor.png   trajectories (1 s average airspeed) and the 95 % band over the static corridor
     monte_carlo_metrics.png    distributions of peak angle of attack, stall time, height error, time, peak
                                body pitch rate and peak pitch acceleration (roll and yaw rates are zero by
@@ -48,10 +48,8 @@ Outputs in figures/transition_study/dynamic/monte_carlo/:
 import argparse
 import csv
 import json
-import os
 import sys
 import time
-import webbrowser
 from dataclasses import replace
 from pathlib import Path
 
@@ -74,7 +72,7 @@ from src.simulation.longitudinal import LongitudinalPlant
 from src.simulation.runner import simulate
 from src.wind import CalmAir, DrydenTurbulence, dryden_intensities
 
-FOLDER = study.OUTPUT / "dynamic" / "monte_carlo"
+FOLDER = study.RESULTS / "monte_carlo"
 CRUISE_MPS = 25.0
 PRE_ROLL_S = 5.0
 LEVELS = ("calm", "light", "moderate")   # calm: model errors only
@@ -452,12 +450,16 @@ def print_summary(summary):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Monte Carlo transitions (dynamic corridor case 4).")
     parser.add_argument("--trials", type=int, default=100, help="trials per turbulence level (default 100)")
     parser.add_argument("--show", action="store_true", help="only print the last saved results")
     parser.add_argument("--no-open", action="store_true", help="do not open the figures")
     parser.add_argument("--workers", type=int, default=None, help="parallel processes (default: CPU cores - 1)")
     args = parser.parse_args()
+    if args.trials < 1:
+        parser.error("--trials must be positive")
     if args.show:
         path = FOLDER / "monte_carlo.json"
         if not path.exists():
@@ -465,13 +467,14 @@ def main():
             return
         summary = json.loads(path.read_text(encoding="utf-8"))
     else:
+        study.ensure_static_study(workers=args.workers)
         summary = run(args.trials, args.workers)
     print_summary(summary)
     if not args.no_open:
         for name in ("monte_carlo_corridor.png", "monte_carlo_metrics.png"):
             figure = FOLDER / name
             if figure.exists():
-                os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+                open_result(figure)
 
 
 if __name__ == "__main__":

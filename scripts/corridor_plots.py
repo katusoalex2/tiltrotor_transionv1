@@ -6,9 +6,6 @@ neutral inks for chrome and grid samples, a one-hue blue ramp for magnitudes
 and blue <-> red with a grey midpoint for signed quantities.
 """
 
-import os
-from pathlib import Path
-
 import numpy as np
 
 INK = "#191919"
@@ -39,16 +36,12 @@ CATEGORY_MARKERS = {
 }
 
 
-def save_figure(fig, path, dpi=150):
-    """Save through a temporary file and a rename: an image viewer that holds the old file
-    open (Windows Photos) can block overwriting it, but not replacing it."""
-    path = Path(path)
-    temporary = path.with_name(path.stem + ".saving" + path.suffix)
-    fig.savefig(temporary, dpi=dpi)
-    try:
-        os.replace(temporary, path)
-    except OSError:
-        print(f"Could not replace {path.name} (open in another program?); the new figure is {temporary.name}")
+def save_figure(fig, path, dpi=150, **kwargs):
+    """Save through a temporary file, retaining the new plot if a viewer locks the old one."""
+    from scripts.result_viewer import result_destination
+
+    with result_destination(path) as temporary:
+        fig.savefig(temporary, dpi=dpi, **kwargs)
 
 
 def describe_limit(cause):
@@ -318,7 +311,7 @@ MAP_PANELS = (
     ("schedule_front_rpm", "Front motor speed", "RPM", "magnitude"),
     ("schedule_rear_rpm", "Rear motor speed", "RPM", "magnitude"),
     ("schedule_vtail_deg", "V-tail deflection", "deg", "signed"),
-    ("battery_current_a", "Battery current", "A", "magnitude"),
+    ("schedule_front_pair_thrust_n", "Front pair thrust", "N", "magnitude"),
     ("wing_vertical_share", "Wing vertical force", "% of weight", "signed"),
     ("nose_up_authority_nm", "Nose-up pitch authority", "N·m", "magnitude"),
     ("nose_down_authority_nm", "Nose-down pitch authority", "N·m", "magnitude"),
@@ -408,3 +401,7 @@ def plot_trim_maps(path, corridor, boundaries, *, margins=None, required_moment_
                      x=0.01, ha="left", fontsize=12, color=INK)
         save_figure(fig, path, dpi=150)
         plt.close(fig)
+
+
+if __name__ == "__main__":
+    print("Run static_corridor.py to generate the corridor and trim maps.")

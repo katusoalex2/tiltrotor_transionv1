@@ -57,6 +57,7 @@ def test_wind_tunnel_thrust_scales_with_command_and_matches_symbolic_model():
 
 
 def test_hover_check_includes_motor_limits():
+    from dataclasses import replace
     from scripts.transition_study import hover_thrust_check, study_limits
     from src.configuration.aircraft_parameters import load_aircraft_parameters
 
@@ -68,6 +69,10 @@ def test_hover_check_includes_motor_limits():
                            + (limits.rear_omega / aircraft.thrust_reference_omega) ** 2)
     assert hover["max_total_thrust_n"] == pytest.approx(expected)
     assert hover["max_total_thrust_n"] > hover["weight_n"]
+    # A legacy no-load motor speed estimate cannot override measured RPM data.
+    changed = replace(aircraft, motor_speed_factor=0.1)
+    assert study_limits(changed).front_omega == pytest.approx(aircraft.thrust_reference_omega)
+    assert hover_thrust_check(changed, study_limits(changed))["max_total_thrust_n"] == pytest.approx(expected)
 
 
 def test_disturbed_longitudinal_loads_preserve_reversed_airflow_quadrant():
@@ -107,6 +112,7 @@ def make_dynamics():
 
 def test_longitudinal_optimizer_lift_grows_with_speed_and_angle_of_attack():
     from scripts.optimize_longitudinal_transition import (
+        AIRCRAFT,
         MAX_ALPHA_RAD,
         longitudinal_dynamics,
     )
@@ -116,7 +122,9 @@ def test_longitudinal_optimizer_lift_grows_with_speed_and_angle_of_attack():
         12.0, 0.0, 0.0, 0.0, 0.0, MAX_ALPHA_RAD,
     )
 
-    assert float(zero_alpha["lift"]) == pytest.approx(5.292)
+    assert float(zero_alpha["lift"]) == pytest.approx(
+        0.5 * AIRCRAFT.air_density * 12**2 * AIRCRAFT.wing_area * AIRCRAFT.wing_lift_coefficient_zero
+    )
     assert float(stall_limited["lift"]) > float(zero_alpha["lift"])
     assert float(stall_limited["lift_coefficient"]) == pytest.approx(
         0.1 + 4.0 * MAX_ALPHA_RAD
@@ -142,6 +150,7 @@ def test_longitudinal_optimizer_uses_shared_post_stall_polar():
         cd_zero=0.02,
         aspect_ratio=aircraft.wing_aspect_ratio,
         oswald_efficiency=aircraft.oswald_efficiency,
+        cd_90=aircraft.wing_drag_coeff_90,
     )
 
     assert float(point["lift_coefficient"]) == pytest.approx(float(expected_cl))
@@ -156,7 +165,8 @@ def test_longitudinal_optimizer_resolves_tilted_thrust_and_vertical_support():
     tilt = np.deg2rad(45.0)
     point = longitudinal_dynamics(0.0, 0.0, tilt, 20.0, 15.0, 0.0)
 
-    assert float(point["force_x_body"]) == pytest.approx(20.0 * np.sin(tilt))
+    # Slipstream forces are present even at zero freestream airspeed.
+    assert float(point["force_x_body"]) != pytest.approx(20.0 * np.sin(tilt))
     assert float(point["front_horizontal_thrust_n"]) == pytest.approx(
         20.0 * np.sin(tilt)
     )
@@ -181,16 +191,25 @@ def test_longitudinal_optimizer_vertical_components_match_required_force():
         + float(point["tail_vertical_force_n"])
         + float(point["front_vertical_thrust_n"])
         + float(point["fixed_vertical_thrust_n"])
+        + float(point["rotor_inplane_vertical_n"])
+        + float(point["fuselage_vertical_n"])
     )
 
     assert component_sum == pytest.approx(float(point["required_vertical_force_n"]))
 
 
-def test_longitudinal_optimizer_rejects_pitch_untrimmable_reference_transition():
-    from scripts.optimize_longitudinal_transition import solve_transition
+def test_longitudinal_optimizer_solves_current_aircraft_and_rejects_insufficient_thrust():
+    from scripts.optimize_longitudinal_transition import solve_transition, add_model_outputs, TARGET_SPEED_MPS
 
-    with pytest.raises(RuntimeError, match="pitch-moment balance"):
-        solve_transition()
+    data = add_model_outputs(solve_transition())
+    assert data["vx_mps"][-1] == pytest.approx(TARGET_SPEED_MPS)
+    assert np.max(np.abs(data["pitch_moment_n_m"])) < 1e-5
+    assert np.max(np.abs(data["vertical_force_balance_residual_n"])) < 1e-5
+    assert np.all(data["front_rpm_margin"] >= 0)
+    assert np.all(data["rear_rpm_margin"] >= 0)
+    assert "electrical_feasible" not in data
+    with pytest.raises(RuntimeError, match="Insufficient hover thrust"):
+        solve_transition(0.5)
 
 
 def test_optimizer_schedule_pretilts_before_forward_speed_increase():
@@ -256,9 +275,9 @@ def test_optimizer_rotor_pitch_moment_matches_configured_rotor_geometry():
     front_pair_thrust = 20.0
     rear_pair_thrust = 15.0
     front_omega = np.sqrt(
-        front_pair_thrust / (2.0 * aircraft.k_thrust)
+        front_pair_thrust / (2.0 * aircraft.static_thrust_coefficient)
     )
-    rear_omega = np.sqrt(rear_pair_thrust / (2.0 * aircraft.k_thrust))
+    rear_omega = np.sqrt(rear_pair_thrust / (2.0 * aircraft.static_thrust_coefficient))
     state = AircraftState(
         pos=np.array([0.0, 0.0, -100.0]),
         vel=np.zeros(3),
@@ -281,9 +300,12 @@ def test_optimizer_rotor_pitch_moment_matches_configured_rotor_geometry():
         0.0, 0.0, tilt, front_pair_thrust, rear_pair_thrust
     )
 
-    expected_pitch_moment = front_pair_thrust * (0.2 + 0.1 * np.cos(tilt)) - 0.3 * rear_pair_thrust
+    pivot_x, pivot_z = aircraft.tilt_pivot_xz_m
+    front_x = np.mean([position[0] for position in aircraft.motor_positions if position[3]])
+    rear_x = np.mean([position[0] for position in aircraft.motor_positions if not position[3]])
+    expected_pitch_moment = front_pair_thrust * (front_x - pivot_x + pivot_x*np.cos(tilt) + pivot_z*np.sin(tilt)) + rear_x * rear_pair_thrust
     assert float(point["rotor_pitch_moment_n_m"]) == pytest.approx(expected_pitch_moment, abs=1e-8)
-    assert float(point["rotor_pitch_moment_n_m"]) == pytest.approx(
+    assert float(point["pitch_moment_n_m"]) == pytest.approx(
         dynamics.last_diagnostics["moment_body"][1], abs=1e-8
     )
 
@@ -309,9 +331,9 @@ def test_rotor_speed_outputs_use_assumed_loaded_speed_fraction():
     )
 
     factor = 0.8
-    front_limit = AIRCRAFT.estimated_motor_rpm * factor
+    front_limit = AIRCRAFT.rotor_omega_limit * 60 / (2 * np.pi) * factor
     front_pair_thrust = (
-        2.0 * AIRCRAFT.k_thrust
+        2.0 * AIRCRAFT.static_thrust_coefficient
         * (front_limit * 2.0 * np.pi / 60.0) ** 2
     )
     result = add_rotor_speed_outputs({
@@ -407,7 +429,10 @@ def test_wing_lift_and_thrust_sensitivity_sweep_returns_envelopes():
     assert result["minimum_speed_mps"][1, 0, -1] < (
         result["minimum_speed_mps"][0, 0, -1]
     )
-    assert result["minimum_speed_mps"][0, 1, -1] == pytest.approx(0.0)
+    rear_support = sum(not p[3] for p in aircraft.motor_positions) * aircraft.max_thrust_per_rotor * (1-aircraft.rear_thrust_reserve_fraction)
+    cl_max = aircraft.wing_lift_coefficient_zero + aircraft.wing_lift_slope * np.deg2rad(aircraft.wing_stall_angle_deg)
+    expected = np.sqrt(2 * max(aircraft.mass*aircraft.gravity - rear_support, 0) / (aircraft.air_density * aircraft.wing_area * 0.8 * cl_max))
+    assert result["minimum_speed_mps"][0, 1, -1] == pytest.approx(expected)
 
 
 def test_transition_speed_envelope_reads_reserve_from_aircraft_config(monkeypatch):

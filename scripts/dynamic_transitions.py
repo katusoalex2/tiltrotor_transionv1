@@ -33,7 +33,7 @@ within 3 m, and no wing stall (angle of attack above the stall angle for more th
 0.5 s at or above the stall-check speed). A run that loses control (pitch beyond
 60 deg or height error beyond 20 m) is stopped there.
 
-Outputs in figures/transition_study/dynamic/transitions/:
+Outputs in results/closed_loop/:
     transitions_corridor.png   every run drawn over the static corridor
     transitions_forward.png    time histories of the case 1 runs
     transitions_back.png       time histories of the case 2 runs
@@ -47,10 +47,8 @@ Outputs in figures/transition_study/dynamic/transitions/:
 import argparse
 import csv
 import json
-import os
 import sys
 import time
-import webbrowser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -68,7 +66,7 @@ from src.simulation.longitudinal import ActuatorLimits, LongitudinalPlant
 from src.simulation.runner import simulate
 from src.wind import CalmAir
 
-OUTPUT = study.OUTPUT / "dynamic" / "transitions"
+OUTPUT = study.RESULTS / "closed_loop"
 HEIGHT_M = 100.0
 TARGETS_MPS = (20.0, 25.0, 35.0)
 FORWARD_FRACTION, BACK_FRACTION = 0.3, 0.5
@@ -101,10 +99,17 @@ def static_boundaries():
 
 
 def capability_map():
-    for folder in (study.OUTPUT / "acceleration", study.OUTPUT / "acceleration" / "quick"):
+    current_signature = study.aircraft_signature(study.load_aircraft_parameters())
+    for folder in (study.RESULTS / "acceleration", study.RESULTS / "acceleration" / "quick"):
         path = folder / "acceleration_capability.csv"
         if path.exists():
-            return AccelerationCapability(path), path
+            summary_path = folder / "acceleration_capability.json"
+            if not summary_path.exists():
+                continue
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            if summary.get("aircraft_signature") == current_signature:
+                return AccelerationCapability(path), path
+            print(f"Ignoring stale acceleration map: {path}")
     return None, None
 
 
@@ -257,14 +262,18 @@ def save_history(path, log, every=10):
 
 
 def run_all():
+    study.ensure_static_study()
     setup = closed_loop_setup()
     boundaries = static_boundaries()
     capability, capability_path = capability_map()
     if capability is None:
         print("No acceleration capability map: run scripts/acceleration_capability.py for the capability limit.")
     started = time.perf_counter()
-    runs = [transition_run(setup, boundaries, capability, direction, target)
-            for direction in ("forward", "back") for target in TARGETS_MPS]
+    runs = []
+    for direction in ("forward", "back"):
+        for target in TARGETS_MPS:
+            print(f"Simulating {direction} transition at {target:g} m/s...", flush=True)
+            runs.append(transition_run(setup, boundaries, capability, direction, target))
     print(f"{len(runs)} closed-loop transitions in {time.perf_counter() - started:.0f} s.")
     rows = [evaluate(run, setup, boundaries) for run in runs]
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -282,6 +291,7 @@ def run_all():
         "acceleration_rules": {"capability_fraction": 0.5, "tilt_rate_fraction": 0.5, "jerk_mps3": 1.0},
         "capability_map": str(capability_path) if capability_path else None,
         "controller": "scheduled PID + allocation (src/control/scheduled_pid.py)",
+        "pass_scope": "Dynamic replay using wind-tunnel thrust and configured actuator limits.",
         "gains": study.asdict(setup["controller"].gains),
         "actuators": study.asdict(setup["plant"].actuators), "runs": rows,
     }
@@ -467,6 +477,8 @@ def print_summary(summary):
 
 
 def main():
+    from scripts.result_viewer import open_result
+
     parser = argparse.ArgumentParser(description="Closed-loop transitions (dynamic corridor cases 1 and 2).")
     parser.add_argument("--show", action="store_true", help="only print the last saved results")
     parser.add_argument("--no-open", action="store_true", help="do not open the figures")
@@ -485,7 +497,7 @@ def main():
                      "transitions_rates.png"):
             figure = OUTPUT / name
             if figure.exists():
-                os.startfile(figure) if hasattr(os, "startfile") else webbrowser.open(figure.as_uri())
+                open_result(figure)
 
 
 if __name__ == "__main__":

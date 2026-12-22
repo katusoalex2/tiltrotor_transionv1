@@ -20,7 +20,14 @@ A run is judged on the log of src.simulation.runner.simulate:
 The limits are study choices, not certification values; change them here.
 """
 
+import sys
+from pathlib import Path
+
 import numpy as np
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts import transition_study as study
 
@@ -97,3 +104,9 @@ def describe():
                      "stall-check speed (transition_study.stall_check_speed)",
             "stall_dwell_s": STALL_DWELL_S, "lost_control_pitch_deg": LOST_PITCH_DEG,
             "lost_control_height_m": LOST_HEIGHT_M}
+
+
+if __name__ == "__main__":
+    import json
+
+    print(json.dumps(describe(), indent=2))

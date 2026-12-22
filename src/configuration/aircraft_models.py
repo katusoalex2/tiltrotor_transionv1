@@ -13,7 +13,7 @@ from src.dynamics.tiltrotor import TiltrotorDynamics
 
 def build_aircraft_dynamics(aircraft: AircraftParameters, *, low_speed_full_load_mps: float = 0.5) -> TiltrotorDynamics:
     rotor = RotorModel(
-        aircraft.k_thrust, aircraft.max_omega,
+        aircraft.static_thrust_coefficient, aircraft.rotor_omega_limit,
         prop_mass_kg=aircraft.prop_mass_kg, prop_radius_m=aircraft.prop_diameter_m / 2,
         wind_tunnel_thrust=aircraft.wind_tunnel_thrust, reference_omega=aircraft.thrust_reference_omega,
     )
@@ -63,11 +63,11 @@ def build_collective_controller(aircraft: AircraftParameters) -> CascadeControll
     """Equal-RPM collective controller; not an allocation or trim solution."""
     if len(aircraft.motor_positions) != 4:
         raise ValueError("the simulation step supports exactly four rotors")
-    collective_coefficient = len(aircraft.motor_positions) * aircraft.k_thrust
+    collective_coefficient = len(aircraft.motor_positions) * aircraft.static_thrust_coefficient
     hover_omega = np.sqrt(aircraft.mass * aircraft.gravity / collective_coefficient)
     return CascadeController(
         aircraft.mass, collective_coefficient, hover_omega,
-        max_omega=aircraft.max_omega, gravity=aircraft.gravity,
+        max_omega=aircraft.rotor_omega_limit, gravity=aircraft.gravity,
     )
 
 

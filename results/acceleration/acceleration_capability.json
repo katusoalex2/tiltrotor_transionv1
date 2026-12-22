@@ -1,0 +1,90 @@
+{
+ "aircraft_signature": "d7ca0a24c753f2a048aa6f9bdab01166bade971fdfcda39fb73ccebdf28e8994",
+ "control_margins": {
+  "rpm_headroom": 0.1,
+  "vtail_reserve_deg": 5.0,
+  "pitch_reserve_deg": 5.0,
+  "stall_margin_deg": 3.0,
+  "stall_check_weight_fraction": 0.25,
+  "pitch_accel_rad_s2": 1.0
+ },
+ "definition": "quasi-steady trim along a level path: forces give the acceleration, pitch moment balanced, pitch rate zero",
+ "search": {
+  "limit_mps2": 8.0,
+  "coarse_step_mps2": 0.5,
+  "resolution_mps2": 0.1
+ },
+ "speeds_mps": [
+  0.0,
+  2.0,
+  4.0,
+  6.0,
+  8.0,
+  10.0,
+  12.0,
+  14.0,
+  16.0,
+  18.0,
+  20.0,
+  22.0,
+  24.0,
+  26.0,
+  28.0,
+  30.0,
+  32.0,
+  34.0,
+  36.0,
+  38.0,
+  40.0,
+  42.0,
+  44.0,
+  46.0,
+  48.0,
+  50.0,
+  52.0,
+  54.0,
+  56.0,
+  58.0,
+  60.0
+ ],
+ "elevations_deg": [
+  0.0,
+  5.0,
+  10.0,
+  15.0,
+  20.0,
+  25.0,
+  30.0,
+  35.0,
+  40.0,
+  45.0,
+  50.0,
+  55.0,
+  60.0,
+  65.0,
+  70.0,
+  75.0,
+  80.0,
+  85.0,
+  90.0
+ ],
+ "headline": {
+  "cells": 589,
+  "usable_static_cells": 283,
+  "usable_accelerating_only_cells": 62,
+  "usable_decelerating_only_cells": 183,
+  "trimmable_cells_any_acceleration": 564,
+  "largest_usable_acceleration": {
+   "airspeed_mps": 0.0,
+   "front_tilt_deg": 55.0,
+   "usable_max_accel_mps2": 6.0,
+   "usable_max_limit": "front_rpm_headroom+rear_rpm_headroom"
+  },
+  "largest_usable_deceleration": {
+   "airspeed_mps": 60.0,
+   "front_tilt_deg": 55.0,
+   "usable_min_accel_mps2": -4.625,
+   "usable_min_limit": "no_trim_within_margins"
+  }
+ }
+}

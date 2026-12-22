@@ -1,14 +1,18 @@
 """Re-solve transition across assumed loaded rotor-speed limits."""
 
+import argparse
 import csv
 from pathlib import Path
 import sys
 
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts import optimize_longitudinal_transition as optimizer
+from scripts.result_viewer import open_result, result_destination
 from src.configuration.aircraft_parameters import load_aircraft_parameters
 
 
@@ -18,7 +22,7 @@ DEFAULT_SPEED_LIMIT_FRACTIONS = (
 
 
 def run_sensitivity_sweep(speed_limit_fractions=DEFAULT_SPEED_LIMIT_FRACTIONS):
-    """Solve each transition with a loaded-RPM cap relative to the YAML estimate.
+    """Solve each transition with an RPM cap relative to the thrust-curve ceiling.
 
     Fractions are scenario assumptions, not measured motor performance.
     """
@@ -36,7 +40,8 @@ def run_sensitivity_sweep(speed_limit_fractions=DEFAULT_SPEED_LIMIT_FRACTIONS):
 
     results = []
     for fraction in fractions:
-        assumed_front_limit = aircraft.estimated_motor_rpm * fraction
+        print(f"Checking rotor-speed limit {fraction:.0%}...", flush=True)
+        assumed_front_limit = aircraft.rotor_omega_limit * 60 / (2 * np.pi) * fraction
         assumed_rear_limit = assumed_front_limit * np.sqrt(
             1.0 - aircraft.rear_thrust_reserve_fraction
         )
@@ -47,7 +52,7 @@ def run_sensitivity_sweep(speed_limit_fractions=DEFAULT_SPEED_LIMIT_FRACTIONS):
         if maximum_hover_support < aircraft.mass * aircraft.gravity:
             results.append({
                 "speed_limit_fraction": float(fraction),
-                "rpm_limit_basis": "fraction_of_yaml_kv_nominal_estimate_not_measured",
+                "rpm_limit_basis": "fraction_of_wind_tunnel_rpm_ceiling",
                 "assumed_front_rpm_limit": assumed_front_limit,
                 "assumed_rear_rpm_limit": assumed_rear_limit,
                 "status": "infeasible_hover_thrust",
@@ -66,7 +71,7 @@ def run_sensitivity_sweep(speed_limit_fractions=DEFAULT_SPEED_LIMIT_FRACTIONS):
         except RuntimeError as error:
             results.append({
                 "speed_limit_fraction": float(fraction),
-                "rpm_limit_basis": "fraction_of_yaml_kv_nominal_estimate_not_measured",
+                "rpm_limit_basis": "fraction_of_wind_tunnel_rpm_ceiling",
                 "assumed_front_rpm_limit": assumed_front_limit,
                 "assumed_rear_rpm_limit": assumed_rear_limit,
                 "status": "solver_failed",
@@ -77,7 +82,7 @@ def run_sensitivity_sweep(speed_limit_fractions=DEFAULT_SPEED_LIMIT_FRACTIONS):
 
         results.append({
             "speed_limit_fraction": float(fraction),
-            "rpm_limit_basis": "fraction_of_yaml_kv_nominal_estimate_not_measured",
+            "rpm_limit_basis": "fraction_of_wind_tunnel_rpm_ceiling",
             "assumed_front_rpm_limit": assumed_front_limit,
             "assumed_rear_rpm_limit": assumed_rear_limit,
             "status": "solved",
@@ -113,7 +118,7 @@ def write_results_csv(results, path):
         "maximum_altitude_loss_m",
         "failure_reason",
     )
-    with path.open("w", newline="", encoding="utf-8") as file:
+    with result_destination(path) as destination, destination.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=columns)
         writer.writeheader()
         for result in results:
@@ -124,11 +129,14 @@ def write_results_csv(results, path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-open", action="store_true", help="save the CSV without opening it")
+    args = parser.parse_args()
     aircraft = load_aircraft_parameters()
     results = run_sensitivity_sweep()
-    output_path = Path("figures") / "rotor_speed_limit_sensitivity.csv"
+    output_path = PROJECT_ROOT / "results" / "rotor_speed_limit_sensitivity.csv"
     write_results_csv(results, output_path)
-    print(f"Nominal YAML-derived RPM estimate: {aircraft.estimated_motor_rpm:.1f}")
+    print(f"Wind-tunnel RPM ceiling: {aircraft.rotor_omega_limit * 60 / (2 * np.pi):.1f}")
     print("Assumed loaded-RPM fractions are sensitivities, not motor measurements.")
     for result in results:
         fraction = result["speed_limit_fraction"]
@@ -151,6 +159,8 @@ def main():
                 f"{status_label}: {result['failure_reason']}"
             )
     print(f"Saved {output_path}")
+    if not args.no_open:
+        open_result(output_path)
 
 
 if __name__ == "__main__":

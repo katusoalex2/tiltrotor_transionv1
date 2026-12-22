@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 
-DEFAULT_AIRCRAFT_PATH = Path(__file__).resolve().parents[2] / "UAM Configurations" / "aircraft.yaml"
+DEFAULT_AIRCRAFT_PATH = Path(__file__).resolve().parents[2] / "config" / "aircraft.yaml"
 ELECTRICAL_OPTIONAL_FIELDS = (
     "motor_resistance_ohm",
     "motor_no_load_current_a",
@@ -31,6 +31,7 @@ _IGNORED_CONFIG_FIELDS = {
 @dataclass(frozen=True)
 class AircraftParameters:
     mass: float
+    component_masses_kg: tuple[tuple[str, float], ...]
     inertia_xx: float
     inertia_yy: float
     inertia_zz: float
@@ -239,10 +240,21 @@ class AircraftParameters:
         return rpm * 2.0 * pi / 60.0
 
     @property
+    def rotor_omega_limit(self) -> float:
+        """Use the measured-speed ceiling when a thrust curve is available."""
+        return self.thrust_reference_omega if self.wind_tunnel_thrust else self.max_omega
+
+    @property
+    def static_thrust_coefficient(self) -> float:
+        if self.wind_tunnel_thrust:
+            return self.wind_tunnel_thrust[0][1] / self.thrust_reference_omega**2
+        return self.k_thrust
+
+    @property
     def max_thrust_per_rotor(self) -> float:
         """Maximum static thrust per rotor."""
         if self.wind_tunnel_thrust:
-            return self.wind_tunnel_thrust[0][1]
+            return self.static_thrust_coefficient * self.rotor_omega_limit**2
         return self.k_thrust * self.max_omega**2
 
 
@@ -257,16 +269,35 @@ def load_aircraft_parameters(path: str | Path = DEFAULT_AIRCRAFT_PATH) -> Aircra
         values.pop(name, None)
 
     fields = AircraftParameters.__dataclass_fields__
-    missing = fields.keys() - values.keys() - {"wind_tunnel_thrust", "wind_tunnel_reference_rpm"}
+    missing = fields.keys() - values.keys() - {"wind_tunnel_thrust", "wind_tunnel_reference_rpm"} - set(ELECTRICAL_OPTIONAL_FIELDS)
     extra = values.keys() - fields.keys()
     if missing or extra:
         raise ValueError(f"aircraft configuration fields: missing={sorted(missing)}, unknown={sorted(extra)}")
+    for name in ELECTRICAL_OPTIONAL_FIELDS:
+        values.setdefault(name, None)
 
     scalar_fields = (
         fields.keys()
-        - {"motor_positions", "tilt_pivot_xz_m", "battery_cells", "wind_tunnel_thrust", "wind_tunnel_reference_rpm"}
+        - {"component_masses_kg", "motor_positions", "tilt_pivot_xz_m", "battery_cells", "wind_tunnel_thrust", "wind_tunnel_reference_rpm"}
         - set(ELECTRICAL_OPTIONAL_FIELDS)
     )
+    component_masses = values["component_masses_kg"]
+    if not isinstance(component_masses, dict) or not component_masses:
+        raise ValueError("component_masses_kg must be a non-empty component-to-mass mapping")
+    normalized_components = []
+    for name, component_mass in component_masses.items():
+        if (not isinstance(name, str) or not name.strip()
+                or isinstance(component_mass, bool)
+                or not isinstance(component_mass, (int, float))
+                or not isfinite(component_mass) or component_mass <= 0):
+            raise ValueError("each component mass must have a non-empty name and positive finite mass")
+        normalized_components.append((name.strip(), float(component_mass)))
+    component_total = sum(value for _, value in normalized_components)
+    if abs(component_total - values["mass"]) > 1e-6:
+        raise ValueError(
+            f"component mass total {component_total:.6f} kg does not match aircraft mass {values['mass']:.6f} kg"
+        )
+    values["component_masses_kg"] = tuple(sorted(normalized_components))
     reference_rpm = values.get("wind_tunnel_reference_rpm")
     if reference_rpm is not None and (
         isinstance(reference_rpm, bool) or not isinstance(reference_rpm, (int, float))

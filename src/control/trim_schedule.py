@@ -1,9 +1,9 @@
 """Interpolate the static-corridor trim schedule for gain scheduling.
 
-``scripts/static_corridor.py`` writes figures/transition_study/trim_schedule.csv:
+``scripts/static_corridor.py`` writes results/static_trim/trim_schedule.csv:
 on a regular grid of airspeed and front-rotor elevation it holds the scheduled
 (tail-centred) trim of the aircraft model - pitch, motor speeds, V-tail,
-pair thrusts, battery current and power, wing vertical share and pitch
+pair thrusts, wing vertical share and pitch
 authority - with flags for trimmable points and for usable points (control
 margins met).
 
@@ -26,10 +26,10 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
-DEFAULT_SCHEDULE = Path(__file__).resolve().parents[2] / "figures" / "transition_study" / "trim_schedule.csv"
+DEFAULT_SCHEDULE = Path(__file__).resolve().parents[2] / "results" / "static_trim" / "trim_schedule.csv"
 VALUE_FIELDS = (
     "pitch_deg", "front_rpm", "rear_rpm", "vtail_deg", "front_pair_thrust_n", "rear_pair_thrust_n",
-    "wing_vertical_share", "battery_current_a", "battery_power_w",
+    "wing_vertical_share",
     "nose_up_authority_nm", "nose_down_authority_nm",
 )
 FLAG_FIELDS = ("trimmable", "usable")
