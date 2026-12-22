@@ -16,7 +16,7 @@ The aircraft has two front tilting rotors, two fixed rear rotors and a V-tail. R
 | Trajectory optimization | Quasi-steady longitudinal reference reached 20 m/s in 30 s with zero altitude loss at the modeled constraints. |
 | Model verification | Rigid-body and CasADi loads agreed over 1,000 randomized states with maximum numerical difference of 8.53 × 10⁻¹⁴ in the compared quantities. |
 
-## How the controller works
+## Controller Logic
 
 1. Compute a static corridor and trim schedule from the aerodynamic and propulsion models. The usable corridor also requires actuator and stall margins.
 2. Schedule nacelle tilt and the airspeed reference along a transition path, using the acceleration capability map.
