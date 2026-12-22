@@ -26,9 +26,9 @@ The aircraft has two front tilting rotors, two fixed rear rotors and a V-tail. R
 
 The implementation is in [scheduled_pid.py](src/control/scheduled_pid.py), [transition_schedule.py](src/control/transition_schedule.py), [trim_schedule.py](src/control/trim_schedule.py), [longitudinal.py](src/simulation/longitudinal.py) and the [wind model](src/wind/longitudinal.py). The general four-rotor allocation implementation is in [allocator.py](src/allocation/allocator.py).
 
-## Figures in suggested presentation order
+## Figures
 
-| Plot | What to discuss |
+| Plot | content |
 | --- | --- |
 | [Static corridor](results/static_trim/static_corridor.png) | Feasibility, lower and upper speed bounds, usable control authority |
 | [Trim maps](results/static_trim/trim_maps.png) | Scheduled pitch, front/rear rotor speed, V-tail and control margins |
